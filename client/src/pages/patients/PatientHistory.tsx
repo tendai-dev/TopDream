@@ -6,26 +6,26 @@ import { TrafficChip } from "@/components/shared/TrafficChip";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ArrowLeft, Calendar, FileText, Plus, User } from "lucide-react";
 import { Link } from "wouter";
-import { Client, Visit } from "@shared/schema";
+import { Patient, Visit } from "@shared/schema";
 
-interface ClientHistoryProps {
-  clientId: string;
+interface PatientHistoryProps {
+  patientId: string;
 }
 
-export default function ClientHistory({ clientId }: ClientHistoryProps) {
-  const { data: client, isLoading: clientLoading } = useQuery({
-    queryKey: ["/api/clients", clientId],
+export default function PatientHistory({ patientId }: PatientHistoryProps) {
+  const { data: patient, isLoading: patientLoading } = useQuery({
+    queryKey: ["/api/patients", patientId],
     queryFn: async () => {
-      const response = await fetch(`/api/clients/${clientId}`);
-      if (!response.ok) throw new Error("Failed to fetch client");
+      const response = await fetch(`/api/patients/${patientId}`);
+      if (!response.ok) throw new Error("Failed to fetch patient");
       return response.json();
     },
   });
 
   const { data: visits, isLoading: visitsLoading } = useQuery({
-    queryKey: ["/api/clients", clientId, "visits"],
+    queryKey: ["/api/patients", patientId, "visits"],
     queryFn: async () => {
-      const response = await fetch(`/api/clients/${clientId}/visits`);
+      const response = await fetch(`/api/patients/${patientId}/visits`);
       if (!response.ok) throw new Error("Failed to fetch visits");
       return response.json();
     },

@@ -13,25 +13,25 @@ import { ArrowLeft, Save } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { insertClientSchema, insertVisitSchema } from "@shared/schema";
+import { insertPatientSchema, insertVisitSchema } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
 
-const clientFormSchema = insertClientSchema.extend({
+const patientFormSchema = insertPatientSchema.extend({
   dateOfBirth: z.string().min(1, "Date of birth is required"),
 });
 
-type ClientFormData = z.infer<typeof clientFormSchema>;
+type PatientFormData = z.infer<typeof patientFormSchema>;
 
-export default function ClientCreate() {
+export default function PatientCreate() {
   const [isLoading, setIsLoading] = useState(false);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const form = useForm<ClientFormData>({
-    resolver: zodResolver(clientFormSchema),
+  const form = useForm<PatientFormData>({
+    resolver: zodResolver(patientFormSchema),
     defaultValues: {
       firstName: "",
       lastName: "",

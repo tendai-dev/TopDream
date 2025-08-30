@@ -5,11 +5,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "./hooks/useAuth";
 import NotFound from "@/pages/not-found";
+import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import SignIn from "@/pages/auth/SignIn";
-import ClientSearch from "@/pages/clients/ClientSearch";
-import ClientCreate from "@/pages/clients/ClientCreate";
-import ClientHistory from "@/pages/clients/ClientHistory";
+import SignUp from "@/pages/auth/SignUp";
+import PatientSearch from "@/pages/patients/PatientSearch";
+import PatientCreate from "@/pages/patients/PatientCreate";
+import PatientHistory from "@/pages/patients/PatientHistory";
 import FamilyHistory from "@/pages/visit/FamilyHistory";
 import Lifestyle from "@/pages/visit/Lifestyle";
 import Physical from "@/pages/visit/Physical";
@@ -49,9 +51,23 @@ function ProtectedRoute({ children, adminOnly = false }: { children: React.React
 }
 
 function Router() {
+  const { user, isLoading } = useAuth();
+
+  // Show landing page if not authenticated
+  if (!isLoading && !user) {
+    return (
+      <Switch>
+        <Route path="/signin" component={SignIn} />
+        <Route path="/signup" component={SignUp} />
+        <Route component={Landing} />
+      </Switch>
+    );
+  }
+
   return (
     <Switch>
       <Route path="/signin" component={SignIn} />
+      <Route path="/signup" component={SignUp} />
       
       {/* Protected routes */}
       <Route path="/">
@@ -60,22 +76,22 @@ function Router() {
         </ProtectedRoute>
       </Route>
       
-      <Route path="/clients/search">
+      <Route path="/patients/search">
         <ProtectedRoute>
-          <ClientSearch />
+          <PatientSearch />
         </ProtectedRoute>
       </Route>
       
-      <Route path="/clients/create">
+      <Route path="/patients/create">
         <ProtectedRoute>
-          <ClientCreate />
+          <PatientCreate />
         </ProtectedRoute>
       </Route>
       
-      <Route path="/clients/:id/history">
+      <Route path="/patients/:id/history">
         {params => (
           <ProtectedRoute>
-            <ClientHistory clientId={params.id} />
+            <PatientHistory patientId={params.id} />
           </ProtectedRoute>
         )}
       </Route>

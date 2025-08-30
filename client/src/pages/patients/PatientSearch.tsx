@@ -7,9 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Search, Plus, User, Calendar } from "lucide-react";
 import { Link } from "wouter";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { Client } from "@shared/schema";
+import { Patient } from "@shared/schema";
 
-export default function ClientSearch() {
+export default function PatientSearch() {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
 
@@ -22,27 +22,27 @@ export default function ClientSearch() {
     return () => clearTimeout(timeoutId);
   });
 
-  const { data: clients, isLoading, error } = useQuery({
-    queryKey: ["/api/clients/search", { q: debouncedQuery }],
+  const { data: patients, isLoading, error } = useQuery({
+    queryKey: ["/api/patients/search", { q: debouncedQuery }],
     queryFn: async () => {
       if (!debouncedQuery.trim()) return [];
-      const response = await fetch(`/api/clients/search?q=${encodeURIComponent(debouncedQuery)}`);
-      if (!response.ok) throw new Error("Failed to search clients");
+      const response = await fetch(`/api/patients/search?q=${encodeURIComponent(debouncedQuery)}`);
+      if (!response.ok) throw new Error("Failed to search patients");
       return response.json();
     },
     enabled: debouncedQuery.length > 0,
   });
 
   return (
-    <div className="max-w-4xl mx-auto" data-testid="client-search">
+    <div className="max-w-4xl mx-auto" data-testid="patient-search">
       <div className="mb-8">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-foreground">Find Client</h1>
-          <Link href="/clients/create">
+          <h1 className="text-2xl font-bold text-foreground">Find Patient</h1>
+          <Link href="/patients/create">
             <a>
-              <Button data-testid="button-create-client">
+              <Button data-testid="button-create-patient">
                 <Plus className="h-4 w-4 mr-2" />
-                New Client
+                New Patient
               </Button>
             </a>
           </Link>
@@ -54,17 +54,17 @@ export default function ClientSearch() {
 
       <Card className="mb-8">
         <CardHeader>
-          <CardTitle>Search Clients</CardTitle>
+          <CardTitle>Search Patients</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search clients by name, email, or date of birth..."
+              placeholder="Search patients by name, email, or date of birth..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10"
-              data-testid="input-client-search"
+              data-testid="input-patient-search"
             />
           </div>
         </CardContent>
@@ -79,12 +79,12 @@ export default function ClientSearch() {
       {error && (
         <Card>
           <CardContent className="text-center py-8">
-            <p className="text-destructive">Error searching clients. Please try again.</p>
+            <p className="text-destructive">Error searching patients. Please try again.</p>
           </CardContent>
         </Card>
       )}
 
-      {clients && clients.length === 0 && debouncedQuery && (
+      {patients && patients.length === 0 && debouncedQuery && (
         <Card>
           <CardContent className="text-center py-8">
             <User className="h-12 w-12 text-muted-foreground mx-auto mb-4" />

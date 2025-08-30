@@ -16,8 +16,8 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
-// Clients table
-export const clients = pgTable("clients", {
+// Patients table
+export const patients = pgTable("patients", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
@@ -33,7 +33,7 @@ export const clients = pgTable("clients", {
 // Visits table
 export const visits = pgTable("visits", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-  clientId: uuid("client_id").notNull().references(() => clients.id),
+  patientId: uuid("patient_id").notNull().references(() => patients.id),
   screenerId: uuid("screener_id").notNull().references(() => users.id),
   locationId: text("location_id"),
   visitedAt: timestamp("visited_at").notNull().default(sql`now()`),
@@ -159,12 +159,12 @@ export const usersRelations = relations(users, ({ many }) => ({
   thresholdSets: many(thresholdSets),
 }));
 
-export const clientsRelations = relations(clients, ({ many }) => ({
+export const patientsRelations = relations(patients, ({ many }) => ({
   visits: many(visits),
 }));
 
 export const visitsRelations = relations(visits, ({ one, many }) => ({
-  client: one(clients, { fields: [visits.clientId], references: [clients.id] }),
+  patient: one(patients, { fields: [visits.patientId], references: [patients.id] }),
   screener: one(users, { fields: [visits.screenerId], references: [users.id] }),
   familyHistory: one(familyHistory),
   lifestyle: one(lifestyle),
@@ -209,7 +209,7 @@ export const insertUserSchema = createInsertSchema(users).omit({
   updatedAt: true,
 });
 
-export const insertClientSchema = createInsertSchema(clients).omit({
+export const insertPatientSchema = createInsertSchema(patients).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -269,8 +269,8 @@ export const insertBrandingSchema = createInsertSchema(branding).omit({
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 
-export type Client = typeof clients.$inferSelect;
-export type InsertClient = z.infer<typeof insertClientSchema>;
+export type Patient = typeof patients.$inferSelect;
+export type InsertPatient = z.infer<typeof insertPatientSchema>;
 
 export type Visit = typeof visits.$inferSelect;
 export type InsertVisit = z.infer<typeof insertVisitSchema>;

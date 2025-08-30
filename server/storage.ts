@@ -1,9 +1,9 @@
 import { eq, desc, and, gte, lte, or, like } from "drizzle-orm";
 import { db } from "./db";
 import {
-  users, clients, visits, familyHistory, lifestyle, physical, vitals, bloods,
+  users, patients, visits, familyHistory, lifestyle, physical, vitals, bloods,
   thresholdSets, thresholdRules, resourceTemplates, branding,
-  type User, type InsertUser, type Client, type InsertClient,
+  type User, type InsertUser, type Patient, type InsertPatient,
   type Visit, type InsertVisit, type FamilyHistory, type InsertFamilyHistory,
   type Lifestyle, type InsertLifestyle, type Physical, type InsertPhysical,
   type Vitals, type InsertVitals, type Bloods, type InsertBloods,
@@ -18,15 +18,15 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: string, updates: Partial<User>): Promise<User>;
   
-  // Clients
-  searchClients(query: string): Promise<Client[]>;
-  getClient(id: string): Promise<Client | undefined>;
-  createClient(client: InsertClient): Promise<Client>;
-  updateClient(id: string, updates: Partial<Client>): Promise<Client>;
+  // Patients
+  searchPatients(query: string): Promise<Patient[]>;
+  getPatient(id: string): Promise<Patient | undefined>;
+  createPatient(patient: InsertPatient): Promise<Patient>;
+  updatePatient(id: string, updates: Partial<Patient>): Promise<Patient>;
   
   // Visits
   getVisit(id: string): Promise<Visit | undefined>;
-  getClientVisits(clientId: string): Promise<Visit[]>;
+  getPatientVisits(patientId: string): Promise<Visit[]>;
   createVisit(visit: InsertVisit): Promise<Visit>;
   updateVisit(id: string, updates: Partial<Visit>): Promise<Visit>;
   getRecentVisits(limit?: number): Promise<Visit[]>;
@@ -96,30 +96,30 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  // Clients
-  async searchClients(query: string): Promise<Client[]> {
-    return await db.select().from(clients)
+  // Patients
+  async searchPatients(query: string): Promise<Patient[]> {
+    return await db.select().from(patients)
       .where(or(
-        like(clients.firstName, `%${query}%`),
-        like(clients.lastName, `%${query}%`),
-        like(clients.email, `%${query}%`)
+        like(patients.firstName, `%${query}%`),
+        like(patients.lastName, `%${query}%`),
+        like(patients.email, `%${query}%`)
       ))
-      .orderBy(desc(clients.createdAt))
+      .orderBy(desc(patients.createdAt))
       .limit(50);
   }
 
-  async getClient(id: string): Promise<Client | undefined> {
-    const [client] = await db.select().from(clients).where(eq(clients.id, id));
-    return client || undefined;
+  async getPatient(id: string): Promise<Patient | undefined> {
+    const [patient] = await db.select().from(patients).where(eq(patients.id, id));
+    return patient || undefined;
   }
 
-  async createClient(client: InsertClient): Promise<Client> {
-    const [created] = await db.insert(clients).values(client).returning();
+  async createPatient(patient: InsertPatient): Promise<Patient> {
+    const [created] = await db.insert(patients).values(patient).returning();
     return created;
   }
 
-  async updateClient(id: string, updates: Partial<Client>): Promise<Client> {
-    const [updated] = await db.update(clients).set(updates).where(eq(clients.id, id)).returning();
+  async updatePatient(id: string, updates: Partial<Patient>): Promise<Patient> {
+    const [updated] = await db.update(patients).set(updates).where(eq(patients.id, id)).returning();
     return updated;
   }
 
@@ -129,9 +129,9 @@ export class DatabaseStorage implements IStorage {
     return visit || undefined;
   }
 
-  async getClientVisits(clientId: string): Promise<Visit[]> {
+  async getPatientVisits(patientId: string): Promise<Visit[]> {
     return await db.select().from(visits)
-      .where(eq(visits.clientId, clientId))
+      .where(eq(visits.patientId, patientId))
       .orderBy(desc(visits.visitedAt));
   }
 

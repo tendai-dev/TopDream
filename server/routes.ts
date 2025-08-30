@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { z } from "zod";
 import { 
-  insertClientSchema, insertVisitSchema, insertFamilyHistorySchema,
+  insertPatientSchema, insertVisitSchema, insertFamilyHistorySchema,
   insertLifestyleSchema, insertPhysicalSchema, insertVitalsSchema,
   insertBloodsSchema, insertThresholdSetSchema, insertThresholdRuleSchema,
   insertResourceTemplateSchema, insertBrandingSchema, insertUserSchema
@@ -22,47 +22,47 @@ function validateBody<T>(schema: z.ZodSchema<T>) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Client endpoints
-  app.get("/api/clients/search", async (req, res) => {
+  // Patient endpoints
+  app.get("/api/patients/search", async (req, res) => {
     try {
       const { q } = req.query;
       if (!q || typeof q !== "string") {
         return res.status(400).json({ error: "Query parameter 'q' is required" });
       }
-      const clients = await storage.searchClients(q);
-      res.json(clients);
+      const patients = await storage.searchPatients(q);
+      res.json(patients);
     } catch (error) {
-      res.status(500).json({ error: "Failed to search clients" });
+      res.status(500).json({ error: "Failed to search patients" });
     }
   });
 
-  app.get("/api/clients/:id", async (req, res) => {
+  app.get("/api/patients/:id", async (req, res) => {
     try {
-      const client = await storage.getClient(req.params.id);
-      if (!client) {
-        return res.status(404).json({ error: "Client not found" });
+      const patient = await storage.getPatient(req.params.id);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
       }
-      res.json(client);
+      res.json(patient);
     } catch (error) {
-      res.status(500).json({ error: "Failed to get client" });
+      res.status(500).json({ error: "Failed to get patient" });
     }
   });
 
-  app.post("/api/clients", validateBody(insertClientSchema), async (req, res) => {
+  app.post("/api/patients", validateBody(insertPatientSchema), async (req, res) => {
     try {
-      const client = await storage.createClient(req.body);
-      res.status(201).json(client);
+      const patient = await storage.createPatient(req.body);
+      res.status(201).json(patient);
     } catch (error) {
-      res.status(500).json({ error: "Failed to create client" });
+      res.status(500).json({ error: "Failed to create patient" });
     }
   });
 
-  app.get("/api/clients/:id/visits", async (req, res) => {
+  app.get("/api/patients/:id/visits", async (req, res) => {
     try {
-      const visits = await storage.getClientVisits(req.params.id);
+      const visits = await storage.getPatientVisits(req.params.id);
       res.json(visits);
     } catch (error) {
-      res.status(500).json({ error: "Failed to get client visits" });
+      res.status(500).json({ error: "Failed to get patient visits" });
     }
   });
 
