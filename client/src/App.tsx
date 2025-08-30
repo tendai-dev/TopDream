@@ -27,6 +27,7 @@ import Resources from "@/pages/admin/Resources";
 import Users from "@/pages/admin/Users";
 import Exports from "@/pages/admin/Exports";
 import Branding from "@/pages/admin/Branding";
+import Screenings from "@/pages/Screenings";
 import { LoadingSpinner } from "./components/shared/LoadingSpinner";
 import AppLayout from "./components/layout/AppLayout";
 
@@ -98,6 +99,12 @@ function Router() {
       
       {/* Protected routes */}
       <Route path="/" component={RoleDashboard} />
+      
+      <Route path="/screenings">
+        <ProtectedRoute>
+          <Screenings />
+        </ProtectedRoute>
+      </Route>
       
       <Route path="/patients/search">
         <ProtectedRoute>
