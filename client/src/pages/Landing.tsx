@@ -56,7 +56,7 @@ export default function Landing() {
               </div>
               <div>
                 <h1 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-green-600 bg-clip-text text-transparent">
-                  HealthScreen Pro
+                  TopDream Health Scan
                 </h1>
                 <p className="text-xs text-muted-foreground">Professional Health Screening</p>
               </div>
@@ -208,7 +208,7 @@ export default function Landing() {
             Ready to Transform Your Health Screening Process?
           </h2>
           <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
-            Join thousands of healthcare professionals who trust HealthScreen Pro for their patient screening needs.
+            Join thousands of healthcare professionals who trust TopDream Health Scan for their patient screening needs.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/signup">
@@ -237,7 +237,7 @@ export default function Landing() {
                 <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-green-600 rounded-lg flex items-center justify-center">
                   <Heart className="h-5 w-5 text-white" />
                 </div>
-                <span className="text-lg font-bold">HealthScreen Pro</span>
+                <span className="text-lg font-bold">TopDream Health Scan</span>
               </div>
               <p className="text-slate-400 text-sm">
                 Professional health screening platform trusted by healthcare providers worldwide.
@@ -272,7 +272,7 @@ export default function Landing() {
             </div>
           </div>
           <div className="border-t border-slate-800 mt-8 pt-8 text-center text-sm text-slate-400">
-            <p>&copy; 2024 HealthScreen Pro. All rights reserved.</p>
+            <p>&copy; 2024 TopDream Health Scan. All rights reserved.</p>
           </div>
         </div>
       </footer>

@@ -22,6 +22,67 @@ function validateBody<T>(schema: z.ZodSchema<T>) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Mock authentication middleware - replace with real auth
+  app.use((req: any, res, next) => {
+    // For demo purposes, set a mock user
+    req.user = {
+      id: "demo-user-id",
+      role: "admin", // Change this to test different roles: "admin", "nurse", "client"
+      email: "demo@example.com"
+    };
+    next();
+  });
+
+  // Patient-specific endpoints for role-based access
+  app.get("/api/patients/me", async (req: any, res) => {
+    try {
+      // For patient role users, find their patient record
+      // In a real app, this would be linked through authentication
+      const patients = await storage.searchPatients(""); // Get all for demo
+      const patientInfo = patients[0]; // Demo: return first patient
+      if (!patientInfo) {
+        return res.status(404).json({ error: "Patient information not found" });
+      }
+      res.json(patientInfo);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get patient info" });
+    }
+  });
+
+  app.get("/api/patients/me/visits", async (req: any, res) => {
+    try {
+      // For patient role users, get their visits only
+      const patients = await storage.searchPatients(""); // Get all for demo
+      const patientInfo = patients[0]; // Demo: return first patient
+      if (!patientInfo) {
+        return res.json([]);
+      }
+      const visits = await storage.getPatientVisits(patientInfo.id);
+      res.json(visits);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get patient visits" });
+    }
+  });
+
+  // Stats endpoints for dashboards
+  app.get("/api/stats/nurse", async (req, res) => {
+    try {
+      // Mock stats for nurse dashboard - replace with real data
+      const stats = {
+        totalPatients: 127,
+        completedToday: 8,
+        pendingScreenings: 3,
+        highRiskCases: 2,
+        weeklyCompleted: 35,
+        avgTimePerScreening: 25,
+        patientSatisfaction: 4.8
+      };
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get nurse stats" });
+    }
+  });
+
   // Patient endpoints
   app.get("/api/patients/search", async (req, res) => {
     try {

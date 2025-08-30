@@ -1,8 +1,8 @@
-# HealthScreen Pro
+# TopDream Health Scan
 
 ## Overview
 
-HealthScreen Pro is a comprehensive health screening application built with React/TypeScript frontend and Express/Node.js backend. The system manages client health screenings through a multi-step workflow including family history, lifestyle assessments, physical measurements, vital signs, and blood work analysis. It provides traffic-light health band classifications (Green/Amber/Red) based on configurable thresholds and generates PDF reports for clients. The application supports role-based access for administrators, nurses, and clients with features for user management, threshold configuration, and data exports.
+TopDream Health Scan is a comprehensive health screening application built with React/TypeScript frontend and Express/Node.js backend. The system manages patient health screenings through a multi-step workflow including family history, lifestyle assessments, physical measurements, vital signs, and blood work analysis. It provides traffic-light health band classifications (Green/Amber/Red) based on configurable thresholds and generates PDF reports for patients. The application supports role-based access for administrators, nurses, and patients with features for user management, threshold configuration, and data exports.
 
 ## User Preferences
 

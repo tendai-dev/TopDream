@@ -77,7 +77,7 @@ export default function SignUp() {
       
       toast({
         title: "Account Created Successfully!",
-        description: "Welcome to HealthScreen Pro. You can now start using the platform.",
+        description: "Welcome to TopDream Health Scan. You can now start using the platform.",
       });
       
       // Redirect to dashboard after successful signup
@@ -107,7 +107,7 @@ export default function SignUp() {
                 </div>
                 <div>
                   <h1 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-green-600 bg-clip-text text-transparent">
-                    HealthScreen Pro
+                    TopDream Health Scan
                   </h1>
                   <p className="text-xs text-muted-foreground">Professional Health Screening</p>
                 </div>

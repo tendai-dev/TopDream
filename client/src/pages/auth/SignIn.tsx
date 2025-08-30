@@ -59,7 +59,7 @@ export default function SignIn() {
               <Heart className="text-primary-foreground h-6 w-6" />
             </div>
           </div>
-          <CardTitle className="text-2xl">HealthScreen Pro</CardTitle>
+          <CardTitle className="text-2xl">TopDream Health Scan</CardTitle>
           <p className="text-muted-foreground">Sign in to your account</p>
         </CardHeader>
         <CardContent>

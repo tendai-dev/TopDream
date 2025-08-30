@@ -7,6 +7,8 @@ import { useAuth } from "./hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
+import PatientDashboard from "@/pages/dashboard/PatientDashboard";
+import NurseDashboard from "@/pages/dashboard/NurseDashboard";
 import SignIn from "@/pages/auth/SignIn";
 import SignUp from "@/pages/auth/SignUp";
 import PatientSearch from "@/pages/patients/PatientSearch";
@@ -28,6 +30,25 @@ import Branding from "@/pages/admin/Branding";
 import { LoadingSpinner } from "./components/shared/LoadingSpinner";
 import AppLayout from "./components/layout/AppLayout";
 
+function RoleDashboard() {
+  const { user } = useAuth();
+
+  return (
+    <ProtectedRoute>
+      {(() => {
+        if (user?.role === "admin") {
+          return <Dashboard />;
+        } else if (user?.role === "nurse") {
+          return <NurseDashboard />;
+        } else if (user?.role === "client") {
+          return <PatientDashboard />;
+        }
+        return <Dashboard />;
+      })()}
+    </ProtectedRoute>
+  );
+}
+
 function ProtectedRoute({ children, adminOnly = false }: { children: React.ReactNode; adminOnly?: boolean }) {
   const { user, isLoading } = useAuth();
 
@@ -44,7 +65,13 @@ function ProtectedRoute({ children, adminOnly = false }: { children: React.React
   }
 
   if (adminOnly && user.role !== "admin") {
-    return <Dashboard />;
+    // Redirect non-admin users to their appropriate dashboard
+    if (user.role === "client") {
+      return <AppLayout><PatientDashboard /></AppLayout>;
+    } else if (user.role === "nurse") {
+      return <AppLayout><NurseDashboard /></AppLayout>;
+    }
+    return <AppLayout><Dashboard /></AppLayout>;
   }
 
   return <AppLayout>{children}</AppLayout>;
@@ -70,11 +97,7 @@ function Router() {
       <Route path="/signup" component={SignUp} />
       
       {/* Protected routes */}
-      <Route path="/">
-        <ProtectedRoute>
-          <Dashboard />
-        </ProtectedRoute>
-      </Route>
+      <Route path="/" component={RoleDashboard} />
       
       <Route path="/patients/search">
         <ProtectedRoute>
