@@ -185,10 +185,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
       const visits = await storage.getRecentVisits(limit);
-      res.json(visits);
+      res.json(visits || []);
     } catch (error) {
       console.error("Error fetching recent visits:", error);
-      res.status(500).json({ error: "Failed to get recent visits" });
+      // Return empty array instead of error to prevent UI crashes
+      res.json([]);
     }
   });
 

@@ -47,7 +47,7 @@ export default function PatientCreate() {
     mutationFn: async (data: PatientFormData) => {
       const patientData = {
         ...data,
-        dateOfBirth: new Date(data.dateOfBirth).toISOString(),
+        dateOfBirth: new Date(data.dateOfBirth),
       };
       const response = await apiRequest("POST", "/api/patients", patientData);
       return response.json();

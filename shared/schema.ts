@@ -213,6 +213,8 @@ export const insertPatientSchema = createInsertSchema(patients).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  dateOfBirth: z.union([z.string(), z.date()]).transform((val) => new Date(val))
 });
 
 export const insertVisitSchema = createInsertSchema(visits).omit({
