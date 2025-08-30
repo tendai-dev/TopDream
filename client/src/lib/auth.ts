@@ -23,7 +23,7 @@ class AuthService {
       email: "dr.chen@healthscreen.com",
       firstName: "Sarah",
       lastName: "Chen",
-      role: "nurse",
+      role: "admin",
       createdAt: new Date(),
       updatedAt: new Date(),
     };

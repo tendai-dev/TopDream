@@ -44,12 +44,12 @@ export default function PatientCreate() {
   });
 
   const createClientMutation = useMutation({
-    mutationFn: async (data: ClientFormData) => {
-      const clientData = {
+    mutationFn: async (data: PatientFormData) => {
+      const patientData = {
         ...data,
         dateOfBirth: new Date(data.dateOfBirth).toISOString(),
       };
-      const response = await apiRequest("POST", "/api/clients", clientData);
+      const response = await apiRequest("POST", "/api/patients", patientData);
       return response.json();
     },
     onSuccess: (client) => {
@@ -92,7 +92,7 @@ export default function PatientCreate() {
     },
   });
 
-  const onSubmit = async (data: ClientFormData) => {
+  const onSubmit = async (data: PatientFormData) => {
     setIsLoading(true);
     try {
       const client = await createClientMutation.mutateAsync(data);

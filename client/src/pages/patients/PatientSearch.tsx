@@ -88,12 +88,12 @@ export default function PatientSearch() {
         <Card>
           <CardContent className="text-center py-8">
             <User className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground">No clients found matching your search.</p>
-            <Link href="/clients/create">
+            <p className="text-muted-foreground">No patients found matching your search.</p>
+            <Link href="/patients/create">
               <a>
                 <Button className="mt-4">
                   <Plus className="h-4 w-4 mr-2" />
-                  Create New Client
+                  Create New Patient
                 </Button>
               </a>
             </Link>
@@ -101,11 +101,11 @@ export default function PatientSearch() {
         </Card>
       )}
 
-      {clients && clients.length > 0 && (
+      {patients && patients.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-lg font-semibold">Search Results ({clients.length})</h3>
-          {clients.map((client: Client) => (
-            <Card key={client.id} className="hover-lift cursor-pointer" data-testid={`client-result-${client.id}`}>
+          <h3 className="text-lg font-semibold">Search Results ({patients.length})</h3>
+          {patients.map((patient: Patient) => (
+            <Card key={patient.id} className="hover-lift cursor-pointer" data-testid={`patient-result-${patient.id}`}>
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-4">
@@ -114,34 +114,34 @@ export default function PatientSearch() {
                     </div>
                     <div>
                       <h4 className="text-lg font-semibold text-foreground">
-                        {client.firstName} {client.lastName}
+                        {patient.firstName} {patient.lastName}
                       </h4>
                       <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-                        <span>{client.email}</span>
+                        <span>{patient.email}</span>
                         <span className="flex items-center">
                           <Calendar className="h-4 w-4 mr-1" />
-                          {new Date(client.dateOfBirth).toLocaleDateString()}
+                          {new Date(patient.dateOfBirth).toLocaleDateString()}
                         </span>
                       </div>
                       <div className="flex items-center space-x-2 mt-2">
-                        {client.consentEmail && (
+                        {patient.consentEmail && (
                           <Badge variant="outline" className="text-xs">Email Consent</Badge>
                         )}
-                        {client.consentReferral && (
+                        {patient.consentReferral && (
                           <Badge variant="outline" className="text-xs">Referral Consent</Badge>
                         )}
                       </div>
                     </div>
                   </div>
                   <div className="flex space-x-2">
-                    <Link href={`/clients/${client.id}/history`}>
+                    <Link href={`/patients/${patient.id}/history`}>
                       <a>
-                        <Button variant="outline" size="sm" data-testid={`button-view-history-${client.id}`}>
+                        <Button variant="outline" size="sm" data-testid={`button-view-history-${patient.id}`}>
                           View History
                         </Button>
                       </a>
                     </Link>
-                    <Button size="sm" data-testid={`button-new-visit-${client.id}`}>
+                    <Button size="sm" data-testid={`button-new-visit-${patient.id}`}>
                       New Visit
                     </Button>
                   </div>
@@ -156,9 +156,9 @@ export default function PatientSearch() {
         <Card>
           <CardContent className="text-center py-12">
             <Search className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-foreground mb-2">Search for Clients</h3>
+            <h3 className="text-lg font-semibold text-foreground mb-2">Search for Patients</h3>
             <p className="text-muted-foreground">
-              Enter a name, email, or date of birth to find existing clients
+              Enter a name, email, or date of birth to find existing patients
             </p>
           </CardContent>
         </Card>

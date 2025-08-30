@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
-  { name: "Clients", href: "/clients/search", icon: Users },
+  { name: "Patients", href: "/patients/search", icon: Users },
   { name: "Screenings", href: "/screenings", icon: ClipboardCheck },
   { name: "Reports", href: "/reports", icon: BarChart3 },
 ];

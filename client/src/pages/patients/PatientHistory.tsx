@@ -31,7 +31,7 @@ export default function PatientHistory({ patientId }: PatientHistoryProps) {
     },
   });
 
-  if (clientLoading || visitsLoading) {
+  if (patientLoading || visitsLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <LoadingSpinner size="lg" />
@@ -39,19 +39,19 @@ export default function PatientHistory({ patientId }: PatientHistoryProps) {
     );
   }
 
-  if (!client) {
+  if (!patient) {
     return (
       <div className="text-center py-8">
-        <p className="text-destructive">Client not found</p>
+        <p className="text-destructive">Patient not found</p>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto" data-testid="client-history">
+    <div className="max-w-4xl mx-auto" data-testid="patient-history">
       <div className="mb-8">
         <div className="flex items-center space-x-4">
-          <Link href="/clients/search">
+          <Link href="/patients/search">
             <a>
               <Button variant="outline" size="sm" data-testid="button-back">
                 <ArrowLeft className="h-4 w-4 mr-2" />
@@ -60,53 +60,53 @@ export default function PatientHistory({ patientId }: PatientHistoryProps) {
             </a>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Client History</h1>
+            <h1 className="text-2xl font-bold text-foreground">Patient History</h1>
             <p className="text-muted-foreground">View all visits and health screenings</p>
           </div>
         </div>
       </div>
 
       {/* Client Information */}
-      <Card className="mb-8" data-testid="client-info">
+      <Card className="mb-8" data-testid="patient-info">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <User className="h-5 w-5" />
-            <span>Client Information</span>
+            <span>Patient Information</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <p className="text-sm font-medium text-muted-foreground">Name</p>
-              <p className="text-foreground" data-testid="client-name">
-                {client.firstName} {client.lastName}
+              <p className="text-foreground" data-testid="patient-name">
+                {patient.firstName} {patient.lastName}
               </p>
             </div>
             <div>
               <p className="text-sm font-medium text-muted-foreground">Date of Birth</p>
-              <p className="text-foreground" data-testid="client-dob">
-                {new Date(client.dateOfBirth).toLocaleDateString()}
+              <p className="text-foreground" data-testid="patient-dob">
+                {new Date(patient.dateOfBirth).toLocaleDateString()}
               </p>
             </div>
             <div>
               <p className="text-sm font-medium text-muted-foreground">Email</p>
-              <p className="text-foreground" data-testid="client-email">
-                {client.email || "Not provided"}
+              <p className="text-foreground" data-testid="patient-email">
+                {patient.email || "Not provided"}
               </p>
             </div>
             <div>
               <p className="text-sm font-medium text-muted-foreground">Phone</p>
-              <p className="text-foreground" data-testid="client-phone">
-                {client.phone || "Not provided"}
+              <p className="text-foreground" data-testid="patient-phone">
+                {patient.phone || "Not provided"}
               </p>
             </div>
           </div>
           
           <div className="flex items-center space-x-4 mt-4">
-            {client.consentEmail && (
+            {patient.consentEmail && (
               <Badge variant="outline" className="text-xs">Email Consent</Badge>
             )}
-            {client.consentReferral && (
+            {patient.consentReferral && (
               <Badge variant="outline" className="text-xs">Referral Consent</Badge>
             )}
           </div>
