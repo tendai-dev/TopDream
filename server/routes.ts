@@ -23,14 +23,36 @@ function validateBody<T>(schema: z.ZodSchema<T>) {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Mock authentication middleware - replace with real auth
-  app.use((req: any, res, next) => {
-    // For demo purposes, set a mock user
-    req.user = {
-      id: "demo-user-id",
-      role: "admin", // Change this to test different roles: "admin", "nurse", "client"
-      email: "demo@example.com"
-    };
-    next();
+  app.use(async (req: any, res, next) => {
+    try {
+      // Get or create a demo user
+      let demoUser = await storage.getUserByClerkId("demo-clerk-id");
+      if (!demoUser) {
+        demoUser = await storage.createUser({
+          clerkId: "demo-clerk-id",
+          email: "demo@example.com",
+          firstName: "Demo",
+          lastName: "User",
+          role: "admin"
+        });
+      }
+      
+      // Set the user for requests
+      req.user = {
+        id: demoUser.id,
+        role: demoUser.role,
+        email: demoUser.email
+      };
+      next();
+    } catch (error) {
+      console.error("Auth middleware error:", error);
+      req.user = {
+        id: "00000000-0000-0000-0000-000000000000", // Fallback UUID
+        role: "admin",
+        email: "demo@example.com"
+      };
+      next();
+    }
   });
 
   // Patient-specific endpoints for role-based access
@@ -188,8 +210,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(visits || []);
     } catch (error) {
       console.error("Error fetching recent visits:", error);
-      // Return empty array instead of error to prevent UI crashes
-      res.json([]);
+      res.status(500).json({ error: "Failed to get visit" });
     }
   });
 
