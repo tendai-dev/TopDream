@@ -28,6 +28,7 @@ import Users from "@/pages/admin/Users";
 import Exports from "@/pages/admin/Exports";
 import Branding from "@/pages/admin/Branding";
 import Screenings from "@/pages/Screenings";
+import Reports from "@/pages/Reports";
 import { LoadingSpinner } from "./components/shared/LoadingSpinner";
 import AppLayout from "./components/layout/AppLayout";
 
@@ -103,6 +104,12 @@ function Router() {
       <Route path="/screenings">
         <ProtectedRoute>
           <Screenings />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/reports">
+        <ProtectedRoute>
+          <Reports />
         </ProtectedRoute>
       </Route>
       
