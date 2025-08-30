@@ -74,7 +74,6 @@ export default function Dashboard() {
         <h3 className="text-lg font-semibold text-foreground mb-4">Quick Actions</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Link href="/patients/create">
-            <a>
               <Card className="hover-lift cursor-pointer" data-testid="card-new-patient">
                 <CardContent className="p-6">
                   <div className="flex items-center">
@@ -90,7 +89,6 @@ export default function Dashboard() {
                   </div>
                 </CardContent>
               </Card>
-            </a>
           </Link>
 
           <Card className="hover-lift cursor-pointer" data-testid="card-start-screening">
@@ -110,7 +108,6 @@ export default function Dashboard() {
           </Card>
 
           <Link href="/patients/search">
-            <a>
               <Card className="hover-lift cursor-pointer" data-testid="card-find-patient">
                 <CardContent className="p-6">
                   <div className="flex items-center">
@@ -126,7 +123,6 @@ export default function Dashboard() {
                   </div>
                 </CardContent>
               </Card>
-            </a>
           </Link>
 
           <Card className="hover-lift cursor-pointer" data-testid="card-generate-report">

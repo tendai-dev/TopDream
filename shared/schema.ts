@@ -221,6 +221,8 @@ export const insertVisitSchema = createInsertSchema(visits).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  visitedAt: z.union([z.string(), z.date()]).transform((val) => new Date(val)).optional()
 });
 
 export const insertFamilyHistorySchema = createInsertSchema(familyHistory).omit({
