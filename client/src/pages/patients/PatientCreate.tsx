@@ -43,7 +43,7 @@ export default function PatientCreate() {
     },
   });
 
-  const createClientMutation = useMutation({
+  const createPatientMutation = useMutation({
     mutationFn: async (data: PatientFormData) => {
       const patientData = {
         ...data,
@@ -52,27 +52,27 @@ export default function PatientCreate() {
       const response = await apiRequest("POST", "/api/patients", patientData);
       return response.json();
     },
-    onSuccess: (client) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+    onSuccess: (patient) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       toast({
         title: "Success",
-        description: "Client created successfully!",
+        description: "Patient created successfully!",
       });
-      return client;
+      return patient;
     },
     onError: () => {
       toast({
         title: "Error",
-        description: "Failed to create client. Please try again.",
+        description: "Failed to create patient. Please try again.",
         variant: "destructive",
       });
     },
   });
 
   const createVisitMutation = useMutation({
-    mutationFn: async (clientId: string) => {
+    mutationFn: async (patientId: string) => {
       const visitData = {
-        clientId,
+        patientId,
         screenerId: user!.id,
         status: "in_progress" as const,
       };
@@ -95,8 +95,8 @@ export default function PatientCreate() {
   const onSubmit = async (data: PatientFormData) => {
     setIsLoading(true);
     try {
-      const client = await createClientMutation.mutateAsync(data);
-      await createVisitMutation.mutateAsync(client.id);
+      const patient = await createPatientMutation.mutateAsync(data);
+      await createVisitMutation.mutateAsync(patient.id);
     } catch (error) {
       // Error handling is done in mutations
     } finally {
@@ -105,10 +105,10 @@ export default function PatientCreate() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto" data-testid="client-create">
+    <div className="max-w-2xl mx-auto" data-testid="patient-create">
       <div className="mb-8">
         <div className="flex items-center space-x-4">
-          <Link href="/clients/search">
+          <Link href="/patients/search">
             <a>
               <Button variant="outline" size="sm" data-testid="button-back">
                 <ArrowLeft className="h-4 w-4 mr-2" />
@@ -117,8 +117,8 @@ export default function PatientCreate() {
             </a>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">New Client Registration</h1>
-            <p className="text-muted-foreground">Create a new client and start their health screening</p>
+            <h1 className="text-2xl font-bold text-foreground">New Patient Registration</h1>
+            <p className="text-muted-foreground">Create a new patient and start their health screening</p>
           </div>
         </div>
       </div>

@@ -270,7 +270,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createResourceTemplate(template: InsertResourceTemplate): Promise<ResourceTemplate> {
-    const [created] = await db.insert(resourceTemplates).values(template).returning();
+    const templateData = {
+      ...template,
+      metricKeys: template.metricKeys as any, // Cast to handle jsonb type
+    };
+    const [created] = await db.insert(resourceTemplates).values(templateData).returning();
     return created;
   }
 
