@@ -1,0 +1,454 @@
+ Create a Flutter app with all health-screening screens, routing, state, and stubs (no business logic yet)
+
+Goal: Scaffold a production-ready Flutter app that implements the full flow:
+Login → Client Check-in → Questionnaires (Family, Lifestyle) → Physical → Vitals → Bloods → Results & Guidance → PDF Preview & Send → Client History → Admin (Thresholds, Resources, Users, Exports, Branding).
+Include models, services, Riverpod providers, go_router routes, form widgets, validation, and PDF/report stubs. No backend logic—just typed interfaces and TODOs.
+
+⸻
+
+0) Project setup
+	1.	Create Flutter project:
+	•	Name: health_screening_app
+	•	Platforms: Android, iOS, Web
+	2.	Add packages to pubspec.yaml:
+	•	Routing & State: go_router, flutter_riverpod
+	•	Forms & Validation: flutter_form_builder, form_builder_validators
+	•	Storage & HTTP: dio, flutter_secure_storage
+	•	Local cache: hive, hive_flutter
+	•	PDF generation/preview: pdf, printing
+	•	UI polish: intl, collection
+	•	Icons: flutter_svg
+	3.	App constants:
+	•	Colors (traffic lights):
+	•	Green #4CAF50, Amber #FFC107, Red #F44336, Grey #BDBDBD
+	•	Date/time format: yyyy-MM-dd
+
+⸻
+
+1) Folder structure (create all folders & files)
+
+lib/
+  app/
+    app.dart
+    router.dart
+    theme.dart
+    di.dart
+  core/
+    errors/failures.dart
+    network/dio_client.dart
+    storage/secure_store.dart
+    storage/hive_boxes.dart
+    utils/result.dart
+    utils/validators.dart
+    constants/colors.dart
+    constants/texts.dart
+  data/
+    models/
+      client.dart
+      visit.dart
+      questionnaires.dart
+      measurements.dart
+      thresholds.dart
+      resources.dart
+      user.dart
+      pdf_report.dart
+    services/
+      auth_service.dart
+      clients_service.dart
+      visits_service.dart
+      admin_service.dart
+      pdf_service.dart
+  features/
+    auth/
+      login_screen.dart
+      auth_controller.dart
+      session_provider.dart
+    dashboard/
+      dashboard_screen.dart
+    clients/
+      client_search_screen.dart
+      client_create_screen.dart
+      client_history_screen.dart
+      client_providers.dart
+    visit/
+      visit_flow_controller.dart
+      family_history_screen.dart
+      lifestyle_screen.dart
+      physical_screen.dart
+      vitals_screen.dart
+      bloods_screen.dart
+      results_screen.dart
+      pdf_preview_screen.dart
+      visit_providers.dart
+    admin/
+      admin_home_screen.dart
+      thresholds_screen.dart
+      resources_screen.dart
+      users_screen.dart
+      exports_screen.dart
+      branding_screen.dart
+      admin_providers.dart
+    shared/
+      widgets/
+        form_section.dart
+        traffic_chip.dart
+        result_cell.dart
+        key_value_list.dart
+        repeat_bp_card.dart
+        consent_row.dart
+        empty_state.dart
+        loading_overlay.dart
+      providers/common_providers.dart
+      styles/spacing.dart
+      styles/typography.dart
+
+Create empty files with minimal class/skeleton so the app compiles.
+
+⸻
+
+2) Routing (go_router)
+
+Define named routes and guards:
+	•	/login
+	•	/ (Dashboard; requires auth)
+	•	/clients/search
+	•	/clients/create
+	•	/clients/:id/history
+	•	/visit/:clientId/family
+	•	/visit/:clientId/lifestyle
+	•	/visit/:clientId/physical
+	•	/visit/:clientId/vitals
+	•	/visit/:clientId/bloods
+	•	/visit/:clientId/results
+	•	/visit/:clientId/pdf
+	•	/admin (guard: role == admin)
+	•	/admin/thresholds
+	•	/admin/resources
+	•	/admin/users
+	•	/admin/exports
+	•	/admin/branding
+
+Guards:
+	•	If not authenticated → /login
+	•	If not admin → redirect to /
+
+⸻
+
+3) Roles & session (Riverpod)
+	•	sessionProvider (state: {token, user {id, name, role}})
+	•	Roles: admin, screener
+	•	Persist token in flutter_secure_storage
+	•	On app start, attempt silent session restore; otherwise go to /login
+
+⸻
+
+4) Data models (Dart types, create classes with fromJson/toJson)
+
+Client
+	•	id, firstName, lastName, dob (DateTime), email, phone, consentEmail (bool), consentReferral (bool), createdAt
+
+Visit
+	•	id, clientId, screenerId, locationId, visitedAt, notes, referralFlag (bool), referralReason, pdfUrl, overallBand ("Green"|"Amber"|"Red")
+
+FamilyHistory
+	•	heartDisease, htn, highChol, diabetes, stroke, suddenDeath (bools)
+
+Lifestyle
+	•	smokingStatus ("Never"|"Former"|"Current")
+	•	alcoholPattern ("None"|"Moderate"|"High")
+	•	sleepHours (double)
+	•	stressLevel (0–10 int)
+	•	dietQuality ("Poor"|"Average"|"Good")
+	•	exerciseLevel ("None"|"Light"|"Moderate"|"Vigorous")
+
+Physical
+	•	heightCm, weightKg, waistCm, bodyFatPct (double)
+	•	derived: bmi, waistHeightRatio (compute helpers in model)
+
+Vitals
+	•	bpSys1, bpDia1, bpSys2?, bpDia2?, bpSys3?, bpDia3? (allow 3 readings)
+	•	derived: bpSysAvg, bpDiaAvg
+	•	heartRateBpm (double), hrRegular (bool), afScreen (String? note)
+
+Bloods
+	•	cholTotal, hdl, glucose (double)
+	•	derived: cholRatio
+
+ThresholdSet
+	•	id, name, isDefault, createdBy, createdAt
+	•	rules: List<ThresholdRule>
+
+ThresholdRule
+	•	metricKey (e.g., "bmi","bp_sys","bp_dia","hdl","chol_ratio","glucose","whr","bf_pct","hr")
+	•	comparator ("higherIsWorse" | "lowerIsWorse")
+	•	greenMax (double), amberMax (double)
+	•	unit (String)
+	•	adviceGreen, adviceAmber, adviceRed (String)
+
+ResourceTemplate
+	•	id, name, type ("pamphlet"|"email")
+	•	urlOrHtml (String)
+	•	metricKeys: List<String> (which metrics trigger it)
+
+PdfReport
+	•	Holds all content needed to build A4 report (header, measurements rows, questionnaire summaries, guidance lines).
+
+⸻
+
+5) Services (create methods with signatures + TODO bodies)
+
+auth_service.dart
+	•	Future<User> login(String email, String password)
+	•	Future<void> logout()
+
+clients_service.dart
+	•	Future<List<Client>> search(String query)
+	•	Future<Client> create(Client client)
+	•	Future<List<Visit>> history(String clientId)
+
+visits_service.dart
+	•	Future<Visit> startVisit(String clientId)
+	•	Future<void> saveFamily(String visitId, FamilyHistory data)
+	•	Future<void> saveLifestyle(String visitId, Lifestyle data)
+	•	Future<void> savePhysical(String visitId, Physical data)
+	•	Future<void> saveVitals(String visitId, Vitals data)
+	•	Future<void> saveBloods(String visitId, Bloods data)
+	•	Future<Map<String, dynamic>> computeResults(String visitId) // returns values + bands + notes
+	•	Future<Uint8List> generatePdf(String visitId) // backend or local stub
+	•	Future<void> emailPdf(String visitId, String recipient)
+
+admin_service.dart
+	•	Future<ThresholdSet> getActiveThresholds()
+	•	Future<List<ThresholdSet>> listThresholds()
+	•	Future<void> saveThresholds(ThresholdSet set)
+	•	Future<void> setActive(String setId)
+	•	Future<List<ResourceTemplate>> listResources()
+	•	Future<void> saveResource(ResourceTemplate r)
+	•	Future<List<User>> listUsers()
+	•	Future<void> inviteUser(String email, String role)
+	•	Future<Uint8List> exportCsv(DateTime from, DateTime to)
+	•	Future<void> saveBranding({String orgName, String logoUrl, String contact})
+
+pdf_service.dart
+	•	Accepts PdfReport → builds A4 PDF (stub only; no logic)
+
+⸻
+
+6) Providers (Riverpod)
+
+Create StateNotifier / AsyncNotifier providers that wire screens to services:
+	•	Auth:
+	•	sessionProvider
+	•	authController (login/logout)
+	•	Admin:
+	•	activeThresholdsProvider
+	•	thresholdsController (CRUD)
+	•	resourcesController
+	•	usersController
+	•	exportsController
+	•	Clients:
+	•	clientSearchProvider
+	•	clientCreateController
+	•	clientHistoryProvider
+	•	Visit:
+	•	visitFlowController (holds visitId, current step)
+	•	familyController, lifestyleController, physicalController, vitalsController, bloodsController
+	•	resultsProvider (values + bands + advice)
+	•	pdfController (preview bytes + send)
+
+⸻
+
+7) Screens & required fields (build forms with labels, validators, and next/prev navigation)
+
+7.1 Login (/login)
+	•	Email, Password
+	•	Buttons: Login
+	•	On success → / (Dashboard)
+
+7.2 Dashboard (/)
+	•	Search input: “Search clients (name/DOB/email)”
+	•	Buttons: New Visit
+	•	List: recent clients / visits (empty state if none)
+
+7.3 Client Search (/clients/search)
+	•	Search bar (debounced)
+	•	Results list with Select → go to Client History or Start New Visit
+	•	FAB: Create New Client
+
+7.4 Client Create (/clients/create)
+
+Fields:
+	•	First name, Last name, DOB (date), Email, Phone
+	•	Consent: Email report (checkbox), Referral/EAP share (checkbox)
+	•	Buttons: Save & Start Visit
+	•	After save → create visit and navigate to Family History
+
+7.5 Client History (/clients/:id/history)
+	•	Table of previous visits: date, overall band, quick highlights
+	•	Button: Start New Visit
+	•	Button: Open PDF if exists
+
+7.6 Family History (/visit/:clientId/family)
+
+Toggle fields (Yes/No):
+	•	Heart disease, High BP, High cholesterol, Diabetes, Stroke, Sudden adult death
+Buttons:
+	•	Save & Next → Lifestyle
+	•	Back
+
+7.7 Lifestyle (/visit/:clientId/lifestyle)
+
+Fields:
+	•	Smoking (Never/Former/Current)
+	•	Alcohol pattern (None/Moderate/High)
+	•	Sleep hours (decimal, 0–24)
+	•	Stress (slider 0–10)
+	•	Diet (Poor/Average/Good)
+	•	Exercise (None/Light/Moderate/Vigorous)
+Buttons:
+	•	Save & Next → Physical
+	•	Back
+
+7.8 Physical (/visit/:clientId/physical)
+
+Fields:
+	•	Height (cm), Weight (kg), Waist (cm), Body fat %
+Derived (readonly chips):
+	•	BMI, Waist/Height Ratio
+Buttons:
+	•	Save & Next → Vitals
+	•	Back
+
+7.9 Vitals (/visit/:clientId/vitals)
+
+Fields:
+	•	BP reading 1 (Sys/Dia), reading 2 (optional), reading 3 (optional)
+	•	Average (readonly) — recompute when 2+ readings exist
+	•	Heart rate (bpm), Heart rhythm regular? (Yes/No), AF screen note (optional)
+Buttons:
+	•	Save & Next → Bloods
+	•	Back
+Behavior:
+	•	If an entered BP is outside normal thresholds, show hint: “Consider repeating; the app will average the last 2–3 readings.”
+
+7.10 Bloods (/visit/:clientId/bloods)
+
+Fields:
+	•	Total Cholesterol (mmol/L), HDL (mmol/L), Random Glucose (mmol/L)
+Derived:
+	•	Cholesterol Ratio = Total/HDL (readonly)
+Buttons:
+	•	Save & Next → Results
+	•	Back
+
+7.11 Results & Guidance (/visit/:clientId/results)
+
+Content:
+	•	Grid/table of metrics with Value, Band chip (Green/Amber/Red), Short interpretation
+	•	Overall band (worst case)
+	•	Auto-suggested pamphlets list (checklist) driven by Amber/Red metrics
+	•	Notes (multiline)
+	•	Consent toggles (pre-filled from client)
+Buttons:
+	•	Generate PDF → goes to PDF Preview
+	•	Back
+
+7.12 PDF Preview & Send (/visit/:clientId/pdf)
+
+Content:
+	•	A4 preview (from pdf_service bytes)
+	•	Recipient email (prefilled from client)
+	•	Buttons: Send PDF, Save Draft, Back
+Behavior:
+	•	On Send PDF, call visits_service.emailPdf and record audit (stub).
+
+7.13 Admin Home (/admin)
+	•	Tiles linking to Thresholds, Resources, Users, Exports, Branding
+
+7.14 Admin → Thresholds (/admin/thresholds)
+	•	List of metrics (bmi, whr, bf_pct, bp_sys, bp_dia, hr, chol_total, hdl, chol_ratio, glucose)
+	•	For each: comparator, greenMax, amberMax, unit, adviceGreen/Amber/Red (text areas)
+	•	Buttons: Save, Set Active
+	•	Note: store as ThresholdSet; keep at least one default set
+
+7.15 Admin → Resources (/admin/resources)
+	•	Table: Name, Type (pamphlet/email), URL/HTML, Metric Keys
+	•	Buttons: Add/Save/Delete
+
+7.16 Admin → Users (/admin/users)
+	•	List users: name, email, role
+	•	Invite user (email, role)
+	•	Reset password (stub)
+	•	Deactivate user (stub)
+
+7.17 Admin → Exports (/admin/exports)
+	•	Date range pickers
+	•	Button: Export CSV
+	•	Download result (stub bytes)
+
+7.18 Admin → Branding (/admin/branding)
+	•	Org name, Logo URL, Contact text, Disclaimer text
+	•	Save
+
+⸻
+
+8) Shared widgets (build simple versions)
+	•	TrafficChip(value, band, unit) — rounded chip, background tinted by band:
+	•	Green #4CAF50, Amber #FFC107, Red #F44336, Grey #BDBDBD
+	•	ResultCell(metricKey, value, unit) — uses active thresholds to compute band & show advice (stubbed rule lookup)
+	•	RepeatBpCard — 3 inputs for readings; shows computed average
+	•	FormSection(title, child) — consistent card/section pattern
+	•	ConsentRow(emailConsent, referralConsent) — two checkboxes
+	•	KeyValueList — renders bullet list for questionnaire summaries
+	•	LoadingOverlay, EmptyState
+
+⸻
+
+9) Theming
+	•	Light theme, modern typography, accessible contrast
+	•	Use material color scheme; only the chips use strong Green/Amber/Red
+	•	Date pickers and dropdowns should be mobile-friendly
+
+⸻
+
+10) Business rules (stub in place; do not implement backend)
+	•	Derived values:
+	•	BMI = weight / (height_m²)
+	•	WHtR = waist_cm / height_cm
+	•	Chol Ratio = total / hdl
+	•	BP averages from entered readings
+	•	Banding (to be fetched from Admin thresholds; provide seed defaults in memory so screens render):
+	•	BMI: Green ≤24.9, Amber ≤29.9 else Red
+	•	WHtR: Green ≤0.49, Amber ≤0.54 else Red
+	•	BP Sys: Green ≤129, Amber ≤139 else Red
+	•	BP Dia: Green ≤84, Amber ≤89 else Red
+	•	HDL (lower is worse): Green ≥1.0, Amber ≥0.9 else Red
+	•	Chol Ratio: Green ≤4.5, Amber ≤5.5 else Red
+	•	Glucose: Green ≤7.7, Amber ≤11.0 else Red
+	•	HR: Green 60–100 bpm typical; out-of-range → Amber (defaults)
+
+⸻
+
+11) Acceptance checklist (make the app build & navigate)
+	•	App compiles and runs on Web + Android with all screens navigable via the router
+	•	Each screen has all fields specified and basic validation (non-empty, numeric ranges)
+	•	Riverpod providers exist and are wired to the UI (even if service calls are TODO)
+	•	Seed thresholds are visible and used to tint chips/cells
+	•	PDF preview screen renders a placeholder A4 document
+	•	Route guards enforce auth and admin access
+	•	Basic light theme applied, spacing consistent, form sections reusable
+	•	No runtime crashes when traversing the full flow end-to-end with dummy data
+
+⸻
+
+12) Notes for future integration (leave TODOs)
+	•	Replace seed thresholds with admin_service.getActiveThresholds()
+	•	Wire visits_service.computeResults() to backend rules engine
+	•	Implement pdf_service for real data and server-side email
+	•	Persist drafts/offline via hive (box names in hive_boxes.dart)
+	•	Add audit log calls on PDF send and admin changes
+
+⸻
+
+Deliverable: A compiling Flutter workspace with the above files, screens, routes, providers, and stubs, ready for the team to plug in real backend endpoints.
+
