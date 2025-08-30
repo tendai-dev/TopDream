@@ -29,7 +29,16 @@ export default function Dashboard() {
     },
   });
 
-  if (visitsLoading) {
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ["/api/stats/overview"],
+    queryFn: async () => {
+      const response = await fetch("/api/stats/overview");
+      if (!response.ok) throw new Error("Failed to fetch stats");
+      return response.json();
+    },
+  });
+
+  if (visitsLoading || statsLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <LoadingSpinner size="lg" />
@@ -48,7 +57,7 @@ export default function Dashboard() {
                 Welcome back, {user?.firstName}
               </h2>
               <p className="text-blue-100">
-                You have 3 screenings scheduled today. Let's keep our community healthy!
+                Ready to help keep our community healthy today!
               </p>
             </div>
             <div className="hidden md:block">
@@ -64,9 +73,9 @@ export default function Dashboard() {
       <div className="mb-8">
         <h3 className="text-lg font-semibold text-foreground mb-4">Quick Actions</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Link href="/clients/create">
+          <Link href="/patients/create">
             <a>
-              <Card className="hover-lift cursor-pointer" data-testid="card-new-client">
+              <Card className="hover-lift cursor-pointer" data-testid="card-new-patient">
                 <CardContent className="p-6">
                   <div className="flex items-center">
                     <div className="flex-shrink-0">
@@ -75,8 +84,8 @@ export default function Dashboard() {
                       </div>
                     </div>
                     <div className="ml-4">
-                      <h4 className="text-sm font-medium text-foreground">New Client</h4>
-                      <p className="text-xs text-muted-foreground">Register new client</p>
+                      <h4 className="text-sm font-medium text-foreground">New Patient</h4>
+                      <p className="text-xs text-muted-foreground">Register new patient</p>
                     </div>
                   </div>
                 </CardContent>
@@ -100,9 +109,9 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Link href="/clients/search">
+          <Link href="/patients/search">
             <a>
-              <Card className="hover-lift cursor-pointer" data-testid="card-find-client">
+              <Card className="hover-lift cursor-pointer" data-testid="card-find-patient">
                 <CardContent className="p-6">
                   <div className="flex items-center">
                     <div className="flex-shrink-0">
@@ -111,8 +120,8 @@ export default function Dashboard() {
                       </div>
                     </div>
                     <div className="ml-4">
-                      <h4 className="text-sm font-medium text-foreground">Find Client</h4>
-                      <p className="text-xs text-muted-foreground">Search client records</p>
+                      <h4 className="text-sm font-medium text-foreground">Find Patient</h4>
+                      <p className="text-xs text-muted-foreground">Search patient records</p>
                     </div>
                   </div>
                 </CardContent>
@@ -143,29 +152,29 @@ export default function Dashboard() {
         <h3 className="text-lg font-semibold text-foreground mb-4">Today's Overview</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
-            title="Total Clients"
-            value="1,247"
+            title="Total Patients"
+            value={stats?.totalPatients?.toString() || "0"}
             icon={Users}
             iconColor="text-blue-600"
             iconBgColor="bg-blue-100"
           />
           <StatCard
             title="Completed Today"
-            value="8"
+            value={stats?.completedToday?.toString() || "0"}
             icon={ClipboardCheck}
             iconColor="text-green-600"
             iconBgColor="bg-green-100"
           />
           <StatCard
             title="Pending"
-            value="3"
+            value={stats?.pending?.toString() || "0"}
             icon={Clock}
             iconColor="text-amber-600"
             iconBgColor="bg-amber-100"
           />
           <StatCard
             title="High Risk"
-            value="2"
+            value={stats?.highRisk?.toString() || "0"}
             icon={AlertTriangle}
             iconColor="text-red-600"
             iconBgColor="bg-red-100"
@@ -226,57 +235,8 @@ export default function Dashboard() {
             <CardTitle>Scheduled Today</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between py-3 border-b border-border last:border-b-0">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                      <Clock className="text-blue-600 h-4 w-4" />
-                    </div>
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-sm font-medium text-foreground">Robert Johnson</p>
-                    <p className="text-xs text-muted-foreground">2:00 PM • Annual Screening</p>
-                  </div>
-                </div>
-                <Button size="sm" data-testid="button-start-visit">
-                  Start
-                </Button>
-              </div>
-
-              <div className="flex items-center justify-between py-3 border-b border-border last:border-b-0">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                      <Clock className="text-green-600 h-4 w-4" />
-                    </div>
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-sm font-medium text-foreground">Lisa Chen</p>
-                    <p className="text-xs text-muted-foreground">3:30 PM • Follow-up</p>
-                  </div>
-                </div>
-                <Button size="sm">
-                  Start
-                </Button>
-              </div>
-
-              <div className="flex items-center justify-between py-3 border-b border-border last:border-b-0">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center">
-                      <Clock className="text-amber-600 h-4 w-4" />
-                    </div>
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-sm font-medium text-foreground">David Park</p>
-                    <p className="text-xs text-muted-foreground">4:15 PM • Health Check</p>
-                  </div>
-                </div>
-                <Button size="sm">
-                  Start
-                </Button>
-              </div>
+            <div className="text-center py-8 text-muted-foreground">
+              No appointments scheduled for today
             </div>
             <div className="mt-4">
               <Button variant="ghost" className="w-full text-primary hover:text-primary/80">

@@ -40,7 +40,7 @@ export default function Sidebar() {
               </div>
             </div>
             <div className="ml-3">
-              <h1 className="text-lg font-semibold text-foreground">HealthScreen Pro</h1>
+              <h1 className="text-lg font-semibold text-foreground">TopDream Health Scan</h1>
             </div>
           </div>
         </div>

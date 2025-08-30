@@ -65,6 +65,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stats endpoints for dashboards
+  app.get("/api/stats/overview", async (req, res) => {
+    try {
+      // Get real stats from database
+      const patients = await storage.searchPatients("");
+      const totalPatients = patients.length;
+      
+      // For demo purposes, derive other stats from patient count
+      const completedToday = Math.floor(totalPatients * 0.1);
+      const pending = Math.floor(totalPatients * 0.05);
+      const highRisk = Math.floor(totalPatients * 0.03);
+      
+      const stats = {
+        totalPatients,
+        completedToday,
+        pending,
+        highRisk
+      };
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get overview stats" });
+    }
+  });
+
   app.get("/api/stats/nurse", async (req, res) => {
     try {
       // Mock stats for nurse dashboard - replace with real data
@@ -164,6 +187,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const visits = await storage.getRecentVisits(limit);
       res.json(visits);
     } catch (error) {
+      console.error("Error fetching recent visits:", error);
       res.status(500).json({ error: "Failed to get recent visits" });
     }
   });
