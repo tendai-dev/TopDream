@@ -20,6 +20,7 @@ import {
   getHealthAdvice
 } from "@/components/shared/HealthCalculations";
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 
 interface ResultsProps {
   visitId: string;
@@ -30,12 +31,13 @@ export default function Results({ visitId }: ResultsProps) {
   const [selectedResources, setSelectedResources] = useState<string[]>([]);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { authenticatedFetch } = useAuth();
 
   // Fetch all visit data
   const { data: visit, isLoading: visitLoading } = useQuery({
     queryKey: ["/api/visits", visitId],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}`);
+      const response = await authenticatedFetch(`/api/visits/${visitId}`);
       if (!response.ok) throw new Error("Failed to fetch visit");
       return response.json();
     },
@@ -44,7 +46,7 @@ export default function Results({ visitId }: ResultsProps) {
   const { data: familyHistory } = useQuery({
     queryKey: ["/api/visits", visitId, "family-history"],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}/family-history`);
+      const response = await authenticatedFetch(`/api/visits/${visitId}/family-history`);
       if (!response.ok) return null;
       return response.json();
     },
@@ -53,7 +55,7 @@ export default function Results({ visitId }: ResultsProps) {
   const { data: lifestyle } = useQuery({
     queryKey: ["/api/visits", visitId, "lifestyle"],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}/lifestyle`);
+      const response = await authenticatedFetch(`/api/visits/${visitId}/lifestyle`);
       if (!response.ok) return null;
       return response.json();
     },
@@ -62,7 +64,7 @@ export default function Results({ visitId }: ResultsProps) {
   const { data: physical } = useQuery({
     queryKey: ["/api/visits", visitId, "physical"],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}/physical`);
+      const response = await authenticatedFetch(`/api/visits/${visitId}/physical`);
       if (!response.ok) return null;
       return response.json();
     },
@@ -71,7 +73,7 @@ export default function Results({ visitId }: ResultsProps) {
   const { data: vitals } = useQuery({
     queryKey: ["/api/visits", visitId, "vitals"],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}/vitals`);
+      const response = await authenticatedFetch(`/api/visits/${visitId}/vitals`);
       if (!response.ok) return null;
       return response.json();
     },
@@ -80,7 +82,7 @@ export default function Results({ visitId }: ResultsProps) {
   const { data: bloods } = useQuery({
     queryKey: ["/api/visits", visitId, "bloods"],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}/bloods`);
+      const response = await authenticatedFetch(`/api/visits/${visitId}/bloods`);
       if (!response.ok) return null;
       return response.json();
     },
@@ -89,7 +91,7 @@ export default function Results({ visitId }: ResultsProps) {
   const { data: resources } = useQuery({
     queryKey: ["/api/resources"],
     queryFn: async () => {
-      const response = await fetch("/api/resources");
+      const response = await authenticatedFetch("/api/resources");
       if (!response.ok) throw new Error("Failed to fetch resources");
       return response.json();
     },

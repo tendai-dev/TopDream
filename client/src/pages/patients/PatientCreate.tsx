@@ -109,12 +109,10 @@ export default function PatientCreate() {
       <div className="mb-8">
         <div className="flex items-center space-x-4">
           <Link href="/patients/search">
-            <a>
-              <Button variant="outline" size="sm" data-testid="button-back">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back
-              </Button>
-            </a>
+            <Button variant="outline" size="sm" data-testid="button-back">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back
+            </Button>
           </Link>
           <div>
             <h1 className="text-2xl font-bold text-foreground">New Patient Registration</h1>

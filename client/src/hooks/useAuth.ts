@@ -28,6 +28,16 @@ export function useAuth() {
     }
   };
 
+  const signUp = async (email: string, password: string, firstName: string, lastName: string, role: 'admin' | 'nurse' | 'client' = 'client') => {
+    setIsLoading(true);
+    try {
+      const user = await authService.signUp(email, password, firstName, lastName, role);
+      return user;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const signOut = async () => {
     setIsLoading(true);
     try {
@@ -41,8 +51,11 @@ export function useAuth() {
     user,
     isLoading,
     signIn,
+    signUp,
     signOut,
     isAdmin: () => authService.isAdmin(),
     isNurse: () => authService.isNurse(),
+    isClient: () => authService.isClient(),
+    authenticatedFetch: authService.authenticatedFetch.bind(authService),
   };
 }

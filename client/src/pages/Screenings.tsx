@@ -17,12 +17,12 @@ import { Link } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function Screenings() {
-  const { user } = useAuth();
+  const { user, authenticatedFetch } = useAuth();
 
   const { data: visits, isLoading } = useQuery({
     queryKey: ["/api/visits/recent"],
     queryFn: async () => {
-      const response = await fetch("/api/visits/recent?limit=20");
+      const response = await authenticatedFetch("/api/visits/recent?limit=20");
       if (!response.ok) throw new Error("Failed to fetch visits");
       return response.json();
     },

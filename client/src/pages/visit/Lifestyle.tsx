@@ -16,6 +16,8 @@ import { insertLifestyleSchema } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
 import React from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { useVisitFlow } from "@/hooks/useVisitFlow";
 
 const lifestyleFormSchema = insertLifestyleSchema.omit({ visitId: true });
 type LifestyleFormData = z.infer<typeof lifestyleFormSchema>;
@@ -27,11 +29,13 @@ interface LifestyleProps {
 export default function Lifestyle({ visitId }: LifestyleProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { authenticatedFetch } = useAuth();
+  const { goToNextStep } = useVisitFlow(visitId);
 
   const { data: existingData, isLoading } = useQuery({
     queryKey: ["/api/visits", visitId, "lifestyle"],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}/lifestyle`);
+      const response = await authenticatedFetch(`/api/visits/${visitId}/lifestyle`);
       if (!response.ok) return null;
       return response.json();
     },
@@ -65,7 +69,10 @@ export default function Lifestyle({ visitId }: LifestyleProps) {
 
   const saveMutation = useMutation({
     mutationFn: async (data: LifestyleFormData) => {
-      const response = await apiRequest("POST", `/api/visits/${visitId}/lifestyle`, data);
+      const response = await apiRequest("POST", `/api/visits/${visitId}/lifestyle`, {
+        ...data,
+        visitId: visitId,
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -74,6 +81,7 @@ export default function Lifestyle({ visitId }: LifestyleProps) {
         title: "Success",
         description: "Lifestyle information saved successfully!",
       });
+      goToNextStep();
     },
     onError: () => {
       toast({
@@ -88,7 +96,7 @@ export default function Lifestyle({ visitId }: LifestyleProps) {
     const isValid = await form.trigger();
     if (isValid) {
       const data = form.getValues();
-      await saveMutation.mutateAsync(data);
+      saveMutation.mutate(data);
     }
   };
 

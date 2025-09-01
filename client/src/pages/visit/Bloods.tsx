@@ -15,6 +15,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
 import { calculateCholesterolRatio, getHealthBand } from "@/components/shared/HealthCalculations";
 import React from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { useVisitFlow } from "@/hooks/useVisitFlow";
 
 const bloodsFormSchema = insertBloodsSchema.omit({ visitId: true });
 type BloodsFormData = z.infer<typeof bloodsFormSchema>;
@@ -26,11 +28,13 @@ interface BloodsProps {
 export default function Bloods({ visitId }: BloodsProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { authenticatedFetch } = useAuth();
+  const { goToNextStep } = useVisitFlow(visitId);
 
   const { data: existingData, isLoading } = useQuery({
     queryKey: ["/api/visits", visitId, "bloods"],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}/bloods`);
+      const response = await authenticatedFetch(`/api/visits/${visitId}/bloods`);
       if (!response.ok) return null;
       return response.json();
     },
@@ -58,7 +62,10 @@ export default function Bloods({ visitId }: BloodsProps) {
 
   const saveMutation = useMutation({
     mutationFn: async (data: BloodsFormData) => {
-      const response = await apiRequest("POST", `/api/visits/${visitId}/bloods`, data);
+      const response = await apiRequest("POST", `/api/visits/${visitId}/bloods`, {
+        ...data,
+        visitId: visitId,
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -67,6 +74,7 @@ export default function Bloods({ visitId }: BloodsProps) {
         title: "Success",
         description: "Blood work results saved successfully!",
       });
+      goToNextStep();
     },
     onError: () => {
       toast({
@@ -81,7 +89,7 @@ export default function Bloods({ visitId }: BloodsProps) {
     const isValid = await form.trigger();
     if (isValid) {
       const data = form.getValues();
-      await saveMutation.mutateAsync(data);
+      saveMutation.mutate(data);
     }
   };
 

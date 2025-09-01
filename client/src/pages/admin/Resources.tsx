@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { insertResourceTemplateSchema, ResourceTemplate } from "@shared/schema";
 import { z } from "zod";
+import { useAuth } from "@/hooks/useAuth";
 
 const resourceFormSchema = insertResourceTemplateSchema;
 type ResourceFormData = z.infer<typeof resourceFormSchema>;
@@ -39,11 +40,12 @@ export default function Resources() {
   const [editingResource, setEditingResource] = useState<ResourceTemplate | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { authenticatedFetch } = useAuth();
 
   const { data: resources, isLoading } = useQuery({
     queryKey: ["/api/resources"],
     queryFn: async () => {
-      const response = await fetch("/api/resources");
+      const response = await authenticatedFetch("/api/resources");
       if (!response.ok) throw new Error("Failed to fetch resources");
       return response.json();
     },

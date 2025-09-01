@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { insertBrandingSchema } from "@shared/schema";
 import { z } from "zod";
+import { useAuth } from "@/hooks/useAuth";
 
 const brandingFormSchema = insertBrandingSchema;
 type BrandingFormData = z.infer<typeof brandingFormSchema>;
@@ -23,11 +24,12 @@ export default function Branding() {
   const [previewMode, setPreviewMode] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { authenticatedFetch } = useAuth();
 
   const { data: branding, isLoading } = useQuery({
     queryKey: ["/api/branding"],
     queryFn: async () => {
-      const response = await fetch("/api/branding");
+      const response = await authenticatedFetch("/api/branding");
       if (!response.ok) return null;
       return response.json();
     },

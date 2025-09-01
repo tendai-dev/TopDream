@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,18 +18,25 @@ import {
   Activity,
   Calendar,
   Plus,
-  TrendingUp
+  TrendingUp,
+  Download,
+  Trash2
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function NurseDashboard() {
-  const { user } = useAuth();
+  const { user, authenticatedFetch } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
 
   const { data: recentVisits, isLoading: visitsLoading } = useQuery({
-    queryKey: ["/api/visits/recent"],
+    queryKey: ["/api/visits/recent-with-patients"],
     queryFn: async () => {
-      const response = await fetch("/api/visits/recent?limit=5");
+      const response = await authenticatedFetch("/api/visits/recent-with-patients?limit=5");
       if (!response.ok) throw new Error("Failed to fetch recent visits");
       return response.json();
     },
@@ -38,11 +45,85 @@ export default function NurseDashboard() {
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["/api/stats/nurse"],
     queryFn: async () => {
-      const response = await fetch("/api/stats/nurse");
+      const response = await authenticatedFetch("/api/stats/nurse");
       if (!response.ok) throw new Error("Failed to fetch stats");
       return response.json();
     },
   });
+
+  const deleteVisitMutation = useMutation({
+    mutationFn: async (visitId: string) => {
+      const response = await apiRequest("DELETE", `/api/visits/${visitId}`);
+      if (!response.ok) throw new Error("Failed to delete visit");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/visits/recent-with-patients"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats/nurse"] });
+      toast({
+        title: "Success",
+        description: "Visit deleted successfully!",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete visit. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteVisit = (visitId: string) => {
+    if (confirm("Are you sure you want to delete this visit? This action cannot be undone.")) {
+      deleteVisitMutation.mutate(visitId);
+    }
+  };
+
+  const handleDownloadPDF = async (visitId: string) => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast({
+          title: "Error",
+          description: "Authentication required. Please log in again.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const response = await fetch(`/api/visits/${visitId}/pdf/download`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to download PDF');
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `health-screening-${visitId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast({
+        title: "Success",
+        description: "PDF downloaded successfully!",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to download PDF. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   if (visitsLoading || statsLoading) {
     return (
@@ -130,37 +211,41 @@ export default function NurseDashboard() {
             </Card>
           </Link>
 
-          <Card className="hover-lift cursor-pointer border-2 hover:border-purple-200" data-testid="card-continue-screening">
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                    <ClipboardCheck className="text-purple-600 h-6 w-6" />
+          <Link href="/screenings">
+            <Card className="hover-lift cursor-pointer border-2 hover:border-purple-200" data-testid="card-continue-screening">
+              <CardContent className="p-6">
+                <div className="flex items-center">
+                  <div className="flex-shrink-0">
+                    <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                      <ClipboardCheck className="text-purple-600 h-6 w-6" />
+                    </div>
+                  </div>
+                  <div className="ml-4">
+                    <h4 className="text-sm font-medium text-foreground">Continue Screening</h4>
+                    <p className="text-xs text-muted-foreground">Resume in-progress screening</p>
                   </div>
                 </div>
-                <div className="ml-4">
-                  <h4 className="text-sm font-medium text-foreground">Continue Screening</h4>
-                  <p className="text-xs text-muted-foreground">Resume in-progress screening</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </Link>
 
-          <Card className="hover-lift cursor-pointer border-2 hover:border-amber-200" data-testid="card-view-reports">
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <div className="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center">
-                    <FileText className="text-amber-600 h-6 w-6" />
+          <Link href="/reports">
+            <Card className="hover-lift cursor-pointer border-2 hover:border-amber-200" data-testid="card-view-reports">
+              <CardContent className="p-6">
+                <div className="flex items-center">
+                  <div className="flex-shrink-0">
+                    <div className="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center">
+                      <FileText className="text-amber-600 h-6 w-6" />
+                    </div>
+                  </div>
+                  <div className="ml-4">
+                    <h4 className="text-sm font-medium text-foreground">View Reports</h4>
+                    <p className="text-xs text-muted-foreground">Generated health reports</p>
                   </div>
                 </div>
-                <div className="ml-4">
-                  <h4 className="text-sm font-medium text-foreground">View Reports</h4>
-                  <p className="text-xs text-muted-foreground">Generated health reports</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </Link>
         </div>
       </div>
 
@@ -221,7 +306,9 @@ export default function NurseDashboard() {
                         </div>
                       </div>
                       <div className="ml-3">
-                        <p className="text-sm font-medium text-foreground">Visit {visit.id.slice(0, 8)}</p>
+                        <p className="text-sm font-medium text-foreground">
+                          {visit.patient?.firstName} {visit.patient?.lastName}
+                        </p>
                         <p className="text-xs text-muted-foreground">
                           {new Date(visit.visitedAt).toLocaleDateString()} • {new Date(visit.visitedAt).toLocaleTimeString()}
                         </p>
@@ -229,8 +316,32 @@ export default function NurseDashboard() {
                     </div>
                     <div className="flex items-center space-x-2">
                       <TrafficChip value={visit.overallBand || "Pending"} band={visit.overallBand || "Grey"} />
-                      <Button variant="ghost" size="sm" data-testid={`view-visit-${visit.id}`}>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => setLocation(`/visit/${visit.id}/results`)}
+                        title="View Results"
+                        data-testid={`view-visit-${visit.id}`}
+                      >
                         <Eye className="h-4 w-4" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => handleDownloadPDF(visit.id)}
+                        title="Download PDF"
+                      >
+                        <Download className="h-4 w-4" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => handleDeleteVisit(visit.id)}
+                        disabled={deleteVisitMutation.isPending}
+                        title="Delete Visit"
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
@@ -242,9 +353,11 @@ export default function NurseDashboard() {
               )}
             </div>
             <div className="mt-4">
-              <Button variant="ghost" className="w-full text-primary hover:text-primary/80">
-                View All Screenings
-              </Button>
+              <Link href="/screenings">
+                <Button variant="ghost" className="w-full text-primary hover:text-primary/80">
+                  View All Screenings
+                </Button>
+              </Link>
             </div>
           </CardContent>
         </Card>

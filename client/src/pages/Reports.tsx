@@ -16,12 +16,12 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 
 export default function Reports() {
-  const { user } = useAuth();
+  const { user, authenticatedFetch } = useAuth();
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["/api/stats/overview"],
     queryFn: async () => {
-      const response = await fetch("/api/stats/overview");
+      const response = await authenticatedFetch("/api/stats/overview");
       if (!response.ok) throw new Error("Failed to fetch stats");
       return response.json();
     },
@@ -30,7 +30,7 @@ export default function Reports() {
   const { data: visits, isLoading: visitsLoading } = useQuery({
     queryKey: ["/api/visits/recent"],
     queryFn: async () => {
-      const response = await fetch("/api/visits/recent?limit=50");
+      const response = await authenticatedFetch("/api/visits/recent?limit=50");
       if (!response.ok) throw new Error("Failed to fetch visits");
       return response.json();
     },

@@ -15,21 +15,27 @@ export interface IStorage {
   // Users
   getUser(id: string): Promise<User | undefined>;
   getUserByClerkId(clerkId: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: string, updates: Partial<User>): Promise<User>;
   
   // Patients
   searchPatients(query: string): Promise<Patient[]>;
+  getAllPatients(): Promise<Patient[]>;
   getPatient(id: string): Promise<Patient | undefined>;
+  getPatientByEmail(email: string): Promise<Patient | undefined>;
   createPatient(patient: InsertPatient): Promise<Patient>;
   updatePatient(id: string, updates: Partial<Patient>): Promise<Patient>;
+  deletePatient(id: string): Promise<void>;
   
   // Visits
   getVisit(id: string): Promise<Visit | undefined>;
   getPatientVisits(patientId: string): Promise<Visit[]>;
   createVisit(visit: InsertVisit): Promise<Visit>;
   updateVisit(id: string, updates: Partial<Visit>): Promise<Visit>;
+  deleteVisit(id: string): Promise<void>;
   getRecentVisits(limit?: number): Promise<Visit[]>;
+  getRecentVisitsWithPatients(limit?: number): Promise<(Visit & { patient: Patient })[]>;
   
   // Visit components
   getFamilyHistory(visitId: string): Promise<FamilyHistory | undefined>;
@@ -86,6 +92,11 @@ export class DatabaseStorage implements IStorage {
     return user || undefined;
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
+  }
+
   async createUser(user: InsertUser): Promise<User> {
     const [created] = await db.insert(users).values(user).returning();
     return created;
@@ -108,8 +119,18 @@ export class DatabaseStorage implements IStorage {
       .limit(50);
   }
 
+  async getAllPatients(): Promise<Patient[]> {
+    return await db.select().from(patients)
+      .orderBy(desc(patients.createdAt));
+  }
+
   async getPatient(id: string): Promise<Patient | undefined> {
     const [patient] = await db.select().from(patients).where(eq(patients.id, id));
+    return patient || undefined;
+  }
+
+  async getPatientByEmail(email: string): Promise<Patient | undefined> {
+    const [patient] = await db.select().from(patients).where(eq(patients.email, email));
     return patient || undefined;
   }
 
@@ -121,6 +142,18 @@ export class DatabaseStorage implements IStorage {
   async updatePatient(id: string, updates: Partial<Patient>): Promise<Patient> {
     const [updated] = await db.update(patients).set(updates).where(eq(patients.id, id)).returning();
     return updated;
+  }
+
+  async deletePatient(id: string): Promise<void> {
+    // First delete all visits and related data for this patient
+    const patientVisits = await this.getPatientVisits(id);
+    
+    for (const visit of patientVisits) {
+      await this.deleteVisit(visit.id);
+    }
+    
+    // Then delete the patient
+    await db.delete(patients).where(eq(patients.id, id));
   }
 
   // Visits
@@ -145,10 +178,37 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async deleteVisit(id: string): Promise<void> {
+    // First delete related data
+    await db.delete(familyHistory).where(eq(familyHistory.visitId, id));
+    await db.delete(lifestyle).where(eq(lifestyle.visitId, id));
+    await db.delete(physical).where(eq(physical.visitId, id));
+    await db.delete(vitals).where(eq(vitals.visitId, id));
+    await db.delete(bloods).where(eq(bloods.visitId, id));
+    
+    // Then delete the visit
+    await db.delete(visits).where(eq(visits.id, id));
+  }
+
   async getRecentVisits(limit = 10): Promise<Visit[]> {
     return await db.select().from(visits)
       .orderBy(desc(visits.visitedAt))
       .limit(limit);
+  }
+
+  async getRecentVisitsWithPatients(limit = 10): Promise<(Visit & { patient: Patient })[]> {
+    const visitResults = await db.select().from(visits)
+      .orderBy(desc(visits.visitedAt))
+      .limit(limit);
+    
+    const visitsWithPatients = await Promise.all(
+      visitResults.map(async (visit: Visit) => {
+        const patient = await this.getPatient(visit.patientId);
+        return { ...visit, patient: patient! };
+      })
+    );
+    
+    return visitsWithPatients;
   }
 
   // Visit components

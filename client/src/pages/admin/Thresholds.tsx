@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { insertThresholdRuleSchema } from "@shared/schema";
 import { z } from "zod";
+import { useAuth } from "@/hooks/useAuth";
 
 const thresholdRuleFormSchema = insertThresholdRuleSchema.omit({ setId: true });
 type ThresholdRuleFormData = z.infer<typeof thresholdRuleFormSchema>;
@@ -37,11 +38,12 @@ export default function Thresholds() {
   const [editingMetric, setEditingMetric] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { authenticatedFetch } = useAuth();
 
   const { data: activeThresholds, isLoading } = useQuery({
     queryKey: ["/api/thresholds/active"],
     queryFn: async () => {
-      const response = await fetch("/api/thresholds/active");
+      const response = await authenticatedFetch("/api/thresholds/active");
       if (!response.ok) return null;
       return response.json();
     },

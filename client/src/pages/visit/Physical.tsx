@@ -15,6 +15,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
 import { calculateBMI, calculateWaistHeightRatio, getHealthBand } from "@/components/shared/HealthCalculations";
 import React from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { useVisitFlow } from "@/hooks/useVisitFlow";
 
 const physicalFormSchema = insertPhysicalSchema.omit({ visitId: true });
 type PhysicalFormData = z.infer<typeof physicalFormSchema>;
@@ -26,11 +28,13 @@ interface PhysicalProps {
 export default function Physical({ visitId }: PhysicalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { authenticatedFetch } = useAuth();
+  const { goToNextStep } = useVisitFlow(visitId);
 
   const { data: existingData, isLoading } = useQuery({
     queryKey: ["/api/visits", visitId, "physical"],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}/physical`);
+      const response = await authenticatedFetch(`/api/visits/${visitId}/physical`);
       if (!response.ok) return null;
       return response.json();
     },
@@ -60,7 +64,10 @@ export default function Physical({ visitId }: PhysicalProps) {
 
   const saveMutation = useMutation({
     mutationFn: async (data: PhysicalFormData) => {
-      const response = await apiRequest("POST", `/api/visits/${visitId}/physical`, data);
+      const response = await apiRequest("POST", `/api/visits/${visitId}/physical`, {
+        ...data,
+        visitId: visitId,
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -69,6 +76,7 @@ export default function Physical({ visitId }: PhysicalProps) {
         title: "Success",
         description: "Physical measurements saved successfully!",
       });
+      goToNextStep();
     },
     onError: () => {
       toast({
@@ -83,7 +91,7 @@ export default function Physical({ visitId }: PhysicalProps) {
     const isValid = await form.trigger();
     if (isValid) {
       const data = form.getValues();
-      await saveMutation.mutateAsync(data);
+      saveMutation.mutate(data);
     }
   };
 

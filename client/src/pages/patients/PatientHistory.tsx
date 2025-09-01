@@ -7,16 +7,19 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ArrowLeft, Calendar, FileText, Plus, User } from "lucide-react";
 import { Link } from "wouter";
 import { Patient, Visit } from "@shared/schema";
+import { useAuth } from "@/hooks/useAuth";
 
 interface PatientHistoryProps {
   patientId: string;
 }
 
 export default function PatientHistory({ patientId }: PatientHistoryProps) {
+  const { authenticatedFetch } = useAuth();
+  
   const { data: patient, isLoading: patientLoading } = useQuery({
     queryKey: ["/api/patients", patientId],
     queryFn: async () => {
-      const response = await fetch(`/api/patients/${patientId}`);
+      const response = await authenticatedFetch(`/api/patients/${patientId}`);
       if (!response.ok) throw new Error("Failed to fetch patient");
       return response.json();
     },
@@ -25,7 +28,7 @@ export default function PatientHistory({ patientId }: PatientHistoryProps) {
   const { data: visits, isLoading: visitsLoading } = useQuery({
     queryKey: ["/api/patients", patientId, "visits"],
     queryFn: async () => {
-      const response = await fetch(`/api/patients/${patientId}/visits`);
+      const response = await authenticatedFetch(`/api/patients/${patientId}/visits`);
       if (!response.ok) throw new Error("Failed to fetch visits");
       return response.json();
     },
@@ -52,12 +55,10 @@ export default function PatientHistory({ patientId }: PatientHistoryProps) {
       <div className="mb-8">
         <div className="flex items-center space-x-4">
           <Link href="/patients/search">
-            <a>
-              <Button variant="outline" size="sm" data-testid="button-back">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Search
-              </Button>
-            </a>
+            <Button variant="outline" size="sm" data-testid="button-back">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Search
+            </Button>
           </Link>
           <div>
             <h1 className="text-2xl font-bold text-foreground">Patient History</h1>

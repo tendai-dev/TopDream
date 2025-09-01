@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -10,6 +10,7 @@ import { Heart } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
 
 const signInSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -20,8 +21,16 @@ type SignInFormData = z.infer<typeof signInSchema>;
 
 export default function SignIn() {
   const [isLoading, setIsLoading] = useState(false);
-  const { signIn } = useAuth();
+  const { signIn, user } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
+
+  // Redirect if user is already authenticated
+  useEffect(() => {
+    if (user) {
+      setLocation("/");
+    }
+  }, [user, setLocation]);
 
   const form = useForm<SignInFormData>({
     resolver: zodResolver(signInSchema),
@@ -34,15 +43,21 @@ export default function SignIn() {
   const onSubmit = async (data: SignInFormData) => {
     setIsLoading(true);
     try {
-      await signIn(data.email, data.password);
+      const user = await signIn(data.email, data.password);
       toast({
         title: "Success",
         description: "Successfully signed in!",
       });
-    } catch (error) {
+      
+      // Redirect to dashboard based on user role
+      setTimeout(() => {
+        setLocation("/");
+      }, 1000);
+      
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to sign in. Please check your credentials.",
+        description: error.message || "Failed to sign in. Please check your credentials.",
         variant: "destructive",
       });
     } finally {
@@ -121,8 +136,9 @@ export default function SignIn() {
           
           <div className="mt-6 text-center text-sm text-muted-foreground">
             <p>Demo accounts:</p>
-            <p>Nurse: nurse@example.com / password</p>
-            <p>Admin: admin@example.com / password</p>
+            <p>Admin: admin@topdream.com / admin123</p>
+            <p>Nurse: nurse@topdream.com / nurse123</p>
+            <p>Client: john.doe@example.com / client123</p>
           </div>
         </CardContent>
       </Card>

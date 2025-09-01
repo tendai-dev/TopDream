@@ -18,13 +18,13 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 
 export default function PatientDashboard() {
-  const { user } = useAuth();
+  const { user, authenticatedFetch } = useAuth();
 
   // Patient can only see their own data
   const { data: patientInfo, isLoading: patientLoading } = useQuery({
     queryKey: ["/api/patients/me"],
     queryFn: async () => {
-      const response = await fetch("/api/patients/me");
+      const response = await authenticatedFetch("/api/patients/me");
       if (!response.ok) throw new Error("Failed to fetch patient info");
       return response.json();
     },
@@ -33,7 +33,7 @@ export default function PatientDashboard() {
   const { data: visits, isLoading: visitsLoading } = useQuery({
     queryKey: ["/api/patients/me/visits"],
     queryFn: async () => {
-      const response = await fetch("/api/patients/me/visits");
+      const response = await authenticatedFetch("/api/patients/me/visits");
       if (!response.ok) throw new Error("Failed to fetch visits");
       return response.json();
     },

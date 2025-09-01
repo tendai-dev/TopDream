@@ -7,8 +7,9 @@ import { z } from "zod";
 // Users table for authentication
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-  clerkId: varchar("clerk_id").notNull().unique(),
+  clerkId: varchar("clerk_id").unique(),
   email: text("email").notNull().unique(),
+  password: text("password").notNull(),
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   role: varchar("role", { enum: ["admin", "nurse", "client"] }).notNull().default("client"),
@@ -207,6 +208,9 @@ export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  role: z.enum(["admin", "nurse", "client"]).default("client")
 });
 
 export const insertPatientSchema = createInsertSchema(patients).omit({

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { useAuth } from "@/hooks/useAuth";
 
 const signUpSchema = z.object({
   firstName: z.string().min(2, "First name must be at least 2 characters"),
@@ -50,6 +51,7 @@ export default function SignUp() {
   const [, setLocation] = useLocation();
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const { signUp } = useAuth();
 
   const form = useForm<SignUpFormData>({
     resolver: zodResolver(signUpSchema),
@@ -69,11 +71,7 @@ export default function SignUp() {
   const onSubmit = async (data: SignUpFormData) => {
     setIsLoading(true);
     try {
-      // TODO: Implement actual sign-up with Clerk
-      console.log("Sign up data:", data);
-      
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      await signUp(data.email, data.password, data.firstName, data.lastName, data.role);
       
       toast({
         title: "Account Created Successfully!",
@@ -83,10 +81,10 @@ export default function SignUp() {
       // Redirect to dashboard after successful signup
       setLocation("/");
       
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: "Sign Up Failed",
-        description: "There was an error creating your account. Please try again.",
+        description: error.message || "There was an error creating your account. Please try again.",
         variant: "destructive",
       });
     } finally {

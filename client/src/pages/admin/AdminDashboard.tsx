@@ -16,6 +16,7 @@ import {
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { useAuth } from "@/hooks/useAuth";
 
 const adminTiles = [
   {
@@ -56,6 +57,8 @@ const adminTiles = [
 ];
 
 export default function AdminDashboard() {
+  const { authenticatedFetch } = useAuth();
+  
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["/api/admin/stats"],
     queryFn: async () => {
@@ -72,7 +75,7 @@ export default function AdminDashboard() {
   const { data: branding } = useQuery({
     queryKey: ["/api/branding"],
     queryFn: async () => {
-      const response = await fetch("/api/branding");
+      const response = await authenticatedFetch("/api/branding");
       if (!response.ok) return null;
       return response.json();
     },

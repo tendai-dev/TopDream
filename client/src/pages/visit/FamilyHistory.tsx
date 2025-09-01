@@ -13,6 +13,8 @@ import { useToast } from "@/hooks/use-toast";
 import { insertFamilyHistorySchema } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
+import { useAuth } from "@/hooks/useAuth";
+import { useVisitFlow } from "@/hooks/useVisitFlow";
 
 const familyHistoryFormSchema = insertFamilyHistorySchema.omit({ visitId: true });
 type FamilyHistoryFormData = z.infer<typeof familyHistoryFormSchema>;
@@ -24,11 +26,13 @@ interface FamilyHistoryProps {
 export default function FamilyHistory({ visitId }: FamilyHistoryProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { authenticatedFetch } = useAuth();
+  const { goToNextStep } = useVisitFlow(visitId);
 
   const { data: existingData, isLoading } = useQuery({
     queryKey: ["/api/visits", visitId, "family-history"],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}/family-history`);
+      const response = await authenticatedFetch(`/api/visits/${visitId}/family-history`);
       if (!response.ok) return null;
       return response.json();
     },
@@ -62,7 +66,10 @@ export default function FamilyHistory({ visitId }: FamilyHistoryProps) {
 
   const saveMutation = useMutation({
     mutationFn: async (data: FamilyHistoryFormData) => {
-      const response = await apiRequest("POST", `/api/visits/${visitId}/family-history`, data);
+      const response = await apiRequest("POST", `/api/visits/${visitId}/family-history`, {
+        ...data,
+        visitId: visitId,
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -71,6 +78,7 @@ export default function FamilyHistory({ visitId }: FamilyHistoryProps) {
         title: "Success",
         description: "Family history saved successfully!",
       });
+      goToNextStep();
     },
     onError: () => {
       toast({
@@ -85,7 +93,7 @@ export default function FamilyHistory({ visitId }: FamilyHistoryProps) {
     const isValid = await form.trigger();
     if (isValid) {
       const data = form.getValues();
-      await saveMutation.mutateAsync(data);
+      saveMutation.mutate(data);
     }
   };
 

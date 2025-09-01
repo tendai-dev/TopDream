@@ -17,6 +17,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
 import { calculateBPAverage, getHealthBand } from "@/components/shared/HealthCalculations";
 import React from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { useVisitFlow } from "@/hooks/useVisitFlow";
 
 const vitalsFormSchema = insertVitalsSchema.omit({ visitId: true });
 type VitalsFormData = z.infer<typeof vitalsFormSchema>;
@@ -28,11 +30,13 @@ interface VitalsProps {
 export default function Vitals({ visitId }: VitalsProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { authenticatedFetch } = useAuth();
+  const { goToNextStep } = useVisitFlow(visitId);
 
   const { data: existingData, isLoading } = useQuery({
     queryKey: ["/api/visits", visitId, "vitals"],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}/vitals`);
+      const response = await authenticatedFetch(`/api/visits/${visitId}/vitals`);
       if (!response.ok) return null;
       return response.json();
     },
@@ -72,7 +76,10 @@ export default function Vitals({ visitId }: VitalsProps) {
 
   const saveMutation = useMutation({
     mutationFn: async (data: VitalsFormData) => {
-      const response = await apiRequest("POST", `/api/visits/${visitId}/vitals`, data);
+      const response = await apiRequest("POST", `/api/visits/${visitId}/vitals`, {
+        ...data,
+        visitId: visitId,
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -81,6 +88,7 @@ export default function Vitals({ visitId }: VitalsProps) {
         title: "Success",
         description: "Vital signs saved successfully!",
       });
+      goToNextStep();
     },
     onError: () => {
       toast({
@@ -95,7 +103,7 @@ export default function Vitals({ visitId }: VitalsProps) {
     const isValid = await form.trigger();
     if (isValid) {
       const data = form.getValues();
-      await saveMutation.mutateAsync(data);
+      saveMutation.mutate(data);
     }
   };
 

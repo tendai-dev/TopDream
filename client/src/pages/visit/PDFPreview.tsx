@@ -1,14 +1,15 @@
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { ArrowLeft, FileText, Send, Save, Download, Mail } from "lucide-react";
+import { ArrowLeft, FileText, Send, Save, Download, Mail, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
 
 interface PDFPreviewProps {
   visitId: string;
@@ -18,28 +19,35 @@ export default function PDFPreview({ visitId }: PDFPreviewProps) {
   const [recipientEmail, setRecipientEmail] = useState("");
   const [isSending, setIsSending] = useState(false);
   const { toast } = useToast();
+  const { authenticatedFetch } = useAuth();
+  const queryClient = useQueryClient();
 
   const { data: visit, isLoading } = useQuery({
     queryKey: ["/api/visits", visitId],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}`);
+      const response = await authenticatedFetch(`/api/visits/${visitId}`);
       if (!response.ok) throw new Error("Failed to fetch visit");
       return response.json();
     },
   });
 
-  // Mock PDF generation - in real app this would generate actual PDF
+  // Generate PDF
   const generatePDFMutation = useMutation({
     mutationFn: async () => {
-      // TODO: Implement actual PDF generation
-      await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate generation
-      return new Uint8Array([1, 2, 3]); // Mock PDF bytes
+      const response = await apiRequest("POST", `/api/visits/${visitId}/pdf`);
+      if (!response.ok) throw new Error("Failed to generate PDF");
+      return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({
         title: "Success",
         description: "PDF report generated successfully!",
       });
+      // Update the visit data to include the PDF URL
+      queryClient.setQueryData(["/api/visits", visitId], (old: any) => ({
+        ...old,
+        pdfUrl: data.pdfUrl
+      }));
     },
     onError: () => {
       toast({
@@ -90,11 +98,33 @@ export default function PDFPreview({ visitId }: PDFPreviewProps) {
   };
 
   const handleDownload = () => {
-    // TODO: Implement actual PDF download
-    toast({
-      title: "Info",
-      description: "PDF download feature coming soon!",
-    });
+    if (visit?.pdfUrl) {
+      // Create a temporary link to download the PDF
+      const link = document.createElement('a');
+      link.href = visit.pdfUrl;
+      link.download = `health-screening-${visitId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } else {
+      toast({
+        title: "Error",
+        description: "PDF not generated yet. Please generate the PDF first.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleViewInNewTab = () => {
+    if (visit?.pdfUrl) {
+      window.open(visit.pdfUrl, '_blank');
+    } else {
+      toast({
+        title: "Error",
+        description: "PDF not generated yet. Please generate the PDF first.",
+        variant: "destructive",
+      });
+    }
   };
 
   if (isLoading) {
@@ -147,6 +177,28 @@ export default function PDFPreview({ visitId }: PDFPreviewProps) {
                   <LoadingSpinner size="lg" />
                   <p className="text-muted-foreground">Generating PDF report...</p>
                 </div>
+              ) : visit?.pdfUrl ? (
+                <div className="space-y-4">
+                  <div className="h-96 border rounded-lg overflow-hidden">
+                    <iframe
+                      src={visit.pdfUrl}
+                      className="w-full h-full"
+                      title="PDF Preview"
+                      data-testid="pdf-iframe"
+                    />
+                  </div>
+                  <div className="flex justify-center">
+                    <Button 
+                      variant="outline"
+                      onClick={() => generatePDFMutation.mutate()}
+                      disabled={generatePDFMutation.isPending}
+                      data-testid="button-regenerate-pdf"
+                    >
+                      <FileText className="h-4 w-4 mr-2" />
+                      {generatePDFMutation.isPending ? "Regenerating..." : "Regenerate PDF"}
+                    </Button>
+                  </div>
+                </div>
               ) : (
                 <div className="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg h-96 flex flex-col items-center justify-center">
                   <FileText className="h-16 w-16 text-gray-400 mb-4" />
@@ -162,16 +214,14 @@ export default function PDFPreview({ visitId }: PDFPreviewProps) {
                     <li>• Recommended resources and next steps</li>
                   </ul>
                   
-                  {!generatePDFMutation.data && (
-                    <Button 
-                      onClick={() => generatePDFMutation.mutate()}
-                      className="mt-6"
-                      data-testid="button-generate-pdf"
-                    >
-                      <FileText className="h-4 w-4 mr-2" />
-                      Generate PDF Preview
-                    </Button>
-                  )}
+                  <Button 
+                    onClick={() => generatePDFMutation.mutate()}
+                    className="mt-6"
+                    data-testid="button-generate-pdf"
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    Generate PDF Preview
+                  </Button>
                 </div>
               )}
             </CardContent>
@@ -212,7 +262,7 @@ export default function PDFPreview({ visitId }: PDFPreviewProps) {
               
               <Button 
                 onClick={handleSendEmail}
-                disabled={isSending || !recipientEmail || !generatePDFMutation.data}
+                disabled={isSending || !recipientEmail || !visit?.pdfUrl}
                 className="w-full"
                 data-testid="button-send-email"
               >
@@ -240,12 +290,23 @@ export default function PDFPreview({ visitId }: PDFPreviewProps) {
               <Button 
                 variant="outline" 
                 onClick={handleDownload}
-                disabled={!generatePDFMutation.data}
+                disabled={!visit?.pdfUrl}
                 className="w-full"
                 data-testid="button-download-pdf"
               >
                 <Download className="h-4 w-4 mr-2" />
                 Download PDF
+              </Button>
+              
+              <Button 
+                variant="outline" 
+                onClick={handleViewInNewTab}
+                disabled={!visit?.pdfUrl}
+                className="w-full"
+                data-testid="button-view-pdf"
+              >
+                <ExternalLink className="h-4 w-4 mr-2" />
+                View in New Tab
               </Button>
               
               <Button 
