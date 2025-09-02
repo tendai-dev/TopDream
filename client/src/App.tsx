@@ -3,14 +3,16 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useAuth } from "./hooks/useAuth";
+import { useAuth } from "./hooks/useClerkAuth";
+import { ClerkProvider } from "./providers/ClerkProvider";
+import { SignedIn, SignedOut } from "@clerk/clerk-react";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import PatientDashboard from "@/pages/dashboard/PatientDashboard";
 import NurseDashboard from "@/pages/dashboard/NurseDashboard";
-import SignIn from "@/pages/auth/SignIn";
-import SignUp from "@/pages/auth/SignUp";
+import ClerkSignIn from "@/pages/auth/ClerkSignIn";
+import ClerkSignUp from "@/pages/auth/ClerkSignUp";
 import PatientSearch from "@/pages/patients/PatientSearch";
 import PatientCreate from "@/pages/patients/PatientCreate";
 import PatientHistory from "@/pages/patients/PatientHistory";
@@ -63,7 +65,7 @@ function ProtectedRoute({ children, adminOnly = false }: { children: React.React
   }
 
   if (!user) {
-    return <SignIn />;
+    return <ClerkSignIn />;
   }
 
   if (adminOnly && user.role !== "admin") {
@@ -86,8 +88,10 @@ function Router() {
   if (!isLoading && !user) {
     return (
       <Switch>
-        <Route path="/signin" component={SignIn} />
-        <Route path="/signup" component={SignUp} />
+        <Route path="/signin" component={ClerkSignIn} />
+        <Route path="/signup" component={ClerkSignUp} />
+        <Route path="/signin/sso-callback" component={ClerkSignIn} />
+        <Route path="/signup/sso-callback" component={ClerkSignUp} />
         <Route component={Landing} />
       </Switch>
     );
@@ -95,11 +99,14 @@ function Router() {
 
   return (
     <Switch>
-      <Route path="/signin" component={SignIn} />
-      <Route path="/signup" component={SignUp} />
+      <Route path="/signin" component={ClerkSignIn} />
+      <Route path="/signup" component={ClerkSignUp} />
+      <Route path="/signin/sso-callback" component={ClerkSignIn} />
+      <Route path="/signup/sso-callback" component={ClerkSignUp} />
       
       {/* Protected routes */}
       <Route path="/" component={RoleDashboard} />
+      <Route path="/dashboard" component={RoleDashboard} />
       
       <Route path="/screenings">
         <ProtectedRoute>
@@ -235,12 +242,14 @@ function Router() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ClerkProvider>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ClerkProvider>
   );
 }
 

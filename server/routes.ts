@@ -6,19 +6,10 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import PDFDocument from "pdfkit";
 import { Readable } from "stream";
+import { withAuth, requireAuth, extractUserFromClerkAuth } from "./clerkAuth";
 
-// Extend Express Request type to include user property
-declare global {
-  namespace Express {
-    interface Request {
-      user?: {
-        id: string;
-        email: string;
-        role: string;
-      };
-    }
-  }
-}
+// User type is already extended in clerkAuth.ts
+// No need to re-declare it here
 
 // PDF Content Generation Function
 function generatePDFContent(doc: any, data: {
@@ -151,7 +142,7 @@ function validateBody<T>(schema: z.ZodSchema<T>) {
   };
 }
 
-// JWT authentication middleware
+// Legacy JWT authentication middleware (kept for backward compatibility)
 function authenticateToken(req: any, res: any, next: any) {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
@@ -201,7 +192,53 @@ export async function registerRoutes(app: Express): Promise<void> {
     res.json({ message: "Server is working!" });
   });
 
-  // Authentication routes
+  // Clerk User Sync Route
+  app.post("/api/auth/sync", withAuth, async (req, res) => {
+    try {
+      const { clerkId, email, firstName, lastName, role } = req.body;
+      
+      if (!clerkId || !email) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+      
+      // Check if user exists
+      let user = await storage.getUserByClerkId(clerkId);
+      
+      if (!user) {
+        // Create new user
+        user = await storage.createUser({
+          clerkId,
+          email,
+          firstName: firstName || '',
+          lastName: lastName || '',
+          role: role || 'client',
+          password: '' // No password needed for Clerk users
+        });
+      } else {
+        // Update existing user
+        user = await storage.updateUser(user.id, {
+          email,
+          firstName: firstName || user.firstName,
+          lastName: lastName || user.lastName,
+          role: role || user.role
+        });
+      }
+      
+      res.json({
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        clerkId: user.clerkId
+      });
+    } catch (error) {
+      console.error("User sync error:", error);
+      res.status(500).json({ error: "Failed to sync user" });
+    }
+  });
+
+  // Legacy Authentication routes (kept for backward compatibility)
   app.post("/api/auth/register", validateBody(z.object({
     email: z.string().email(),
     password: z.string().min(6),
@@ -289,7 +326,7 @@ export async function registerRoutes(app: Express): Promise<void> {
     }
   });
 
-  app.get("/api/auth/me", authenticateToken, async (req, res) => {
+  app.get("/api/auth/me", withAuth, async (req, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: "User not authenticated" });
@@ -315,7 +352,7 @@ export async function registerRoutes(app: Express): Promise<void> {
   });
 
   // Patient-specific endpoints for role-based access
-  app.get("/api/patients/me", authenticateToken, requireRole(["client"]), async (req: any, res) => {
+  app.get("/api/patients/me", withAuth, requireRole(["client"]), async (req: any, res) => {
     try {
       // For client role users, find their patient record by email
       const patientInfo = await storage.getPatientByEmail(req.user.email);
@@ -328,7 +365,7 @@ export async function registerRoutes(app: Express): Promise<void> {
     }
   });
 
-  app.get("/api/patients/me/visits", authenticateToken, requireRole(["client"]), async (req: any, res) => {
+  app.get("/api/patients/me/visits", withAuth, requireRole(["client"]), async (req: any, res) => {
     try {
       // For client role users, get their visits only
       const patientInfo = await storage.getPatientByEmail(req.user.email);
@@ -343,7 +380,7 @@ export async function registerRoutes(app: Express): Promise<void> {
   });
 
   // Stats endpoints for dashboards
-  app.get("/api/stats/overview", authenticateToken, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/stats/overview", withAuth, requireRole(["admin"]), async (req, res) => {
     try {
       // Get real stats from database
       const patients = await storage.searchPatients("");
@@ -374,7 +411,7 @@ export async function registerRoutes(app: Express): Promise<void> {
     }
   });
 
-  app.get("/api/stats/nurse", authenticateToken, requireRole(["nurse", "admin"]), async (req, res) => {
+  app.get("/api/stats/nurse", withAuth, requireRole(["nurse", "admin"]), async (req, res) => {
     try {
       // Get real stats from database
       const patients = await storage.searchPatients("");
@@ -421,7 +458,7 @@ export async function registerRoutes(app: Express): Promise<void> {
   });
 
   // Patient endpoints
-  app.get("/api/patients/search", authenticateToken, requireRole(["nurse", "admin"]), async (req, res) => {
+  app.get("/api/patients/search", withAuth, requireRole(["nurse", "admin"]), async (req, res) => {
     try {
       const { q } = req.query;
       if (!q || typeof q !== "string") {
@@ -438,7 +475,7 @@ export async function registerRoutes(app: Express): Promise<void> {
     }
   });
 
-  app.get("/api/patients/:id", authenticateToken, requireRole(["nurse", "admin"]), async (req, res) => {
+  app.get("/api/patients/:id", withAuth, requireRole(["nurse", "admin"]), async (req, res) => {
     try {
       const patient = await storage.getPatient(req.params.id);
       if (!patient) {
@@ -450,7 +487,7 @@ export async function registerRoutes(app: Express): Promise<void> {
     }
   });
 
-  app.post("/api/patients", authenticateToken, requireRole(["nurse", "admin"]), validateBody(insertPatientSchema), async (req, res) => {
+  app.post("/api/patients", withAuth, requireRole(["nurse", "admin"]), validateBody(insertPatientSchema), async (req, res) => {
     try {
       const patient = await storage.createPatient(req.body);
       res.status(201).json(patient);
@@ -459,7 +496,7 @@ export async function registerRoutes(app: Express): Promise<void> {
     }
   });
 
-  app.delete("/api/patients/:id", authenticateToken, requireRole(["admin", "nurse"]), async (req, res) => {
+  app.delete("/api/patients/:id", withAuth, requireRole(["admin", "nurse"]), async (req, res) => {
     try {
       await storage.deletePatient(req.params.id);
       res.json({ success: true, message: "Patient deleted successfully" });
@@ -469,7 +506,7 @@ export async function registerRoutes(app: Express): Promise<void> {
   });
 
   // Visit endpoints
-  app.get("/api/visits/recent", authenticateToken, requireRole(["nurse", "admin"]), async (req, res) => {
+  app.get("/api/visits/recent", withAuth, requireRole(["nurse", "admin"]), async (req, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 10;
       const visits = await storage.getRecentVisits(limit);
@@ -480,7 +517,7 @@ export async function registerRoutes(app: Express): Promise<void> {
   });
 
   // Get recent visits with patient data
-  app.get("/api/visits/recent-with-patients", authenticateToken, requireRole(["nurse", "admin"]), async (req, res) => {
+  app.get("/api/visits/recent-with-patients", withAuth, requireRole(["nurse", "admin"]), async (req, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 10;
       const visits = await storage.getRecentVisitsWithPatients(limit);
@@ -530,7 +567,7 @@ export async function registerRoutes(app: Express): Promise<void> {
     }
   });
 
-  app.delete("/api/visits/:id", authenticateToken, requireRole(["admin", "nurse"]), async (req, res) => {
+  app.delete("/api/visits/:id", withAuth, requireRole(["admin", "nurse"]), async (req, res) => {
     try {
       await storage.deleteVisit(req.params.id);
       res.json({ success: true, message: "Visit deleted successfully" });
@@ -813,7 +850,7 @@ export async function registerRoutes(app: Express): Promise<void> {
   });
 
   // PDF Generation endpoints
-  app.post("/api/visits/:visitId/pdf", authenticateToken, requireRole(["admin", "nurse"]), async (req, res) => {
+  app.post("/api/visits/:visitId/pdf", withAuth, requireRole(["admin", "nurse"]), async (req, res) => {
     try {
       const { visitId } = req.params;
       
@@ -870,7 +907,7 @@ export async function registerRoutes(app: Express): Promise<void> {
   });
 
   // Download PDF
-  app.get("/api/visits/:visitId/pdf/download", authenticateToken, requireRole(["admin", "nurse"]), async (req, res) => {
+  app.get("/api/visits/:visitId/pdf/download", withAuth, requireRole(["admin", "nurse"]), async (req, res) => {
     try {
       const { visitId } = req.params;
       

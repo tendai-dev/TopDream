@@ -12,7 +12,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ArrowLeft, Save } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/useClerkAuth";
 import { insertPatientSchema, insertVisitSchema } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
@@ -27,7 +27,7 @@ export default function PatientCreate() {
   const [isLoading, setIsLoading] = useState(false);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, authenticatedFetch } = useAuth();
   const queryClient = useQueryClient();
 
   const form = useForm<PatientFormData>({
@@ -49,7 +49,13 @@ export default function PatientCreate() {
         ...data,
         dateOfBirth: new Date(data.dateOfBirth),
       };
-      const response = await apiRequest("POST", "/api/patients", patientData);
+      const response = await authenticatedFetch("/api/patients", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(patientData)
+      });
       return response.json();
     },
     onSuccess: (patient) => {
@@ -76,7 +82,13 @@ export default function PatientCreate() {
         screenerId: user!.id,
         status: "in_progress" as const,
       };
-      const response = await apiRequest("POST", "/api/visits", visitData);
+      const response = await authenticatedFetch("/api/visits", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(visitData)
+      });
       return response.json();
     },
     onSuccess: (visit) => {
@@ -245,13 +257,14 @@ export default function PatientCreate() {
           </FormSection>
 
           <div className="flex justify-end space-x-4">
-            <Link href="/clients/search">
-              <a>
-                <Button variant="outline" type="button" data-testid="button-cancel">
-                  Cancel
-                </Button>
-              </a>
-            </Link>
+            <Button 
+              variant="outline" 
+              type="button" 
+              onClick={() => setLocation("/patients/search")}
+              data-testid="button-cancel"
+            >
+              Cancel
+            </Button>
             <Button type="submit" disabled={isLoading} data-testid="button-save-start-visit">
               {isLoading ? (
                 <>

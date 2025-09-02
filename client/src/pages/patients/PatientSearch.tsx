@@ -16,7 +16,7 @@ import { Search, Plus, User, Calendar, Eye, FileText, Trash2 } from "lucide-reac
 import { Link } from "wouter";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Patient } from "@shared/schema";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/useClerkAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -49,7 +49,9 @@ export default function PatientSearch() {
   const handleDeletePatient = async (patientId: string, patientName: string) => {
     if (confirm(`Are you sure you want to delete ${patientName}? This action cannot be undone.`)) {
       try {
-        const response = await apiRequest("DELETE", `/api/patients/${patientId}`);
+        const response = await authenticatedFetch(`/api/patients/${patientId}`, {
+          method: "DELETE"
+        });
         if (!response.ok) throw new Error("Failed to delete patient");
         
         toast({

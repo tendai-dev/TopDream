@@ -23,7 +23,8 @@ import {
   Trash2
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/useClerkAuth";
+import { UserButton } from "@clerk/clerk-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -53,7 +54,9 @@ export default function NurseDashboard() {
 
   const deleteVisitMutation = useMutation({
     mutationFn: async (visitId: string) => {
-      const response = await apiRequest("DELETE", `/api/visits/${visitId}`);
+      const response = await authenticatedFetch(`/api/visits/${visitId}`, {
+        method: "DELETE"
+      });
       if (!response.ok) throw new Error("Failed to delete visit");
       return response.json();
     },
@@ -82,21 +85,7 @@ export default function NurseDashboard() {
 
   const handleDownloadPDF = async (visitId: string) => {
     try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        toast({
-          title: "Error",
-          description: "Authentication required. Please log in again.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      const response = await fetch(`/api/visits/${visitId}/pdf/download`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
+      const response = await authenticatedFetch(`/api/visits/${visitId}/pdf/download`);
 
       if (!response.ok) {
         throw new Error('Failed to download PDF');
@@ -147,9 +136,23 @@ export default function NurseDashboard() {
                 Ready to provide excellent patient care today. You have {stats?.pendingScreenings || 0} screenings pending.
               </p>
             </div>
-            <div className="hidden md:block">
-              <div className="rounded-lg w-32 h-20 bg-white/10 flex items-center justify-center">
-                <Stethoscope className="h-12 w-12 text-white/80" />
+            <div className="flex items-center space-x-4">
+              <div className="hidden md:block">
+                <div className="rounded-lg w-32 h-20 bg-white/10 flex items-center justify-center">
+                  <Stethoscope className="h-12 w-12 text-white/80" />
+                </div>
+              </div>
+              <div className="flex items-center space-x-2">
+                <UserButton 
+                  appearance={{
+                    elements: {
+                      avatarBox: "w-10 h-10",
+                      userButtonPopoverCard: "bg-white shadow-lg border",
+                      userButtonPopoverActionButton: "hover:bg-gray-50"
+                    }
+                  }}
+                  showName={false}
+                />
               </div>
             </div>
           </div>
